@@ -12,7 +12,7 @@ extension UsageSnapshotFileStore: ClaudeSnapshotReading {
 }
 
 @MainActor
-public final class UsageCoordinator {
+public final class UsageCoordinator: ObservableObject {
     @Published public private(set) var snapshots: [ProductID: UsageSnapshot]
 
     private let codexProvider: any UsageProviding
