@@ -38,14 +38,14 @@ public struct CodexAppServerClient: Sendable {
 
     private func validateInitializationResponse(_ data: Data) throws {
         let response = try JSONDecoder().decode(JSONRPCResponse<InitializationResult>.self, from: data)
-        guard response.jsonrpc == "2.0", response.id == 1, response.error == nil, response.result != nil else {
+        guard (response.jsonrpc == nil || response.jsonrpc == "2.0"), response.id == 1, response.error == nil, response.result != nil else {
             throw CodexProtocolError.invalidResponse
         }
     }
 
     private func decodeRateLimits(_ data: Data) throws -> [UsageWindow] {
         let response = try JSONDecoder().decode(JSONRPCResponse<RateLimitResult>.self, from: data)
-        guard response.jsonrpc == "2.0", response.id == 2, response.error == nil, let rateLimits = response.result?.rateLimits else {
+        guard (response.jsonrpc == nil || response.jsonrpc == "2.0"), response.id == 2, response.error == nil, let rateLimits = response.result?.rateLimits else {
             throw CodexProtocolError.invalidResponse
         }
 
@@ -268,7 +268,7 @@ final class ProcessCodexAppServerSession: @unchecked Sendable, CodexAppServerSes
                     }
                     guard let responseID = message["id"] as? Int else { continue }
                     guard responseID == id else { continue }
-                    guard message["jsonrpc"] as? String == "2.0" else {
+                    if let version = message["jsonrpc"] as? String, version != "2.0" {
                         throw CodexProtocolError.invalidResponse
                     }
                     guard message["error"] == nil, message["result"] != nil else {

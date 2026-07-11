@@ -81,16 +81,16 @@ final class CodexAppServerClientTests: XCTestCase {
         XCTAssertTrue(snapshot.windows.isEmpty)
     }
 
-    func testCodexProviderRejectsResponseMissingJSONRPCVersion() async {
+    func testCodexProviderAcceptsCodexCLIResponsesWithoutJSONRPCVersion() async {
         let client = CodexAppServerClient(transport: FakeCodexTransport(responses: [
             #"{"id":1,"result":{}}"#,
-            #"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":38}}}}"#
+            #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":38,"windowDurationMins":300},"secondary":{"usedPercent":61,"windowDurationMins":10080}}}}"#
         ]))
 
         let snapshot = await CodexUsageProvider(cli: fixtureCLI(), client: client).refresh()
 
-        XCTAssertEqual(snapshot.state, .invalidResponse)
-        XCTAssertTrue(snapshot.windows.isEmpty)
+        XCTAssertEqual(snapshot.state, .ready)
+        XCTAssertEqual(snapshot.windows.map(\.usedPercent), [38, 61])
     }
 
     func testCodexProviderRejectsResponseWithWrongJSONRPCVersion() async {
