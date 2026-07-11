@@ -16,7 +16,7 @@
 - Display only provider-reported percentages and reset times; never calculate estimated remaining allowance.
 - A snapshot older than its provider TTL renders 갱신 필요 instead of a numeric percentage.
 - Codex uses app-server JSON-RPC initialize then account/rateLimits/read; reject malformed responses.
-- Claude may write ~/.claude/settings.json only if no statusLine exists; it never replaces an existing status line.
+- Spent never writes, replaces, restores, or removes ~/.claude/settings.json; Claude relay registration is user-directed through an in-app guide.
 - Package reviewed official monochrome template PDF marks named codex-mark.pdf and claude-mark.pdf before release.
 - Each task follows test-first development and ends with the stated commit.
 
@@ -335,7 +335,7 @@ git add Sources/SpentCore/Infrastructure/CodexAppServerClient.swift Tests/SpentC
 git commit -m "feat: read Codex usage limits through app server"
 ~~~
 
-### Task 4: Add the non-destructive Claude status-line relay
+### Task 4: Add the user-directed Claude status-line relay
 
 **Files:**
 - Create: Sources/SpentCore/Infrastructure/UsageSnapshotFileStore.swift
@@ -346,7 +346,7 @@ git commit -m "feat: read Codex usage limits through app server"
 - Create: Tests/SpentCoreTests/ClaudeUsageRelayTests.swift
 
 **Interfaces:**
-- Produces ClaudeStatusLineConfigurator.installIfNeeded(relayURL:) throws -> ClaudeStatusLineInstallResult.
+- Produces ClaudeStatusLineGuide(relayURL:settingsURL:) with a copyable command and settings-file URL; it never mutates settings.
 - Produces ClaudeUsageRelay.consume(_:) throws and UsageSnapshotFileStore.loadClaudeSnapshot() throws -> UsageSnapshot?.
 
 - [ ] **Step 1: Write failing safety tests**
@@ -377,7 +377,7 @@ Expected: FAIL because the configurator, relay, and file store are absent.
 
 - [ ] **Step 3: Implement config ownership, sanitization, and atomic storage**
 
-Use JSONSerialization to preserve unrelated ~/.claude/settings.json keys. installIfNeeded returns installed only if statusLine is absent. Write statusLine.command as a POSIX-single-quoted path to ~/Library/Application Support/Spent/bin/SpentRelay, escaping each apostrophe as '"'"'. Store the settings URL and exact command in ~/Library/Application Support/Spent/claude-status-line-install.json. removeIfOwned removes statusLine only when it still matches that record.
+ClaudeStatusLineGuide never writes ~/.claude/settings.json. It exposes the settings URL, a POSIX-single-quoted relay command, and guide variants for a standalone status line or an existing custom status line. The app opens the file and copies the selected command only after an explicit user action.
 
 Decode only this nested shape; all other incoming fields are discarded.
 
@@ -456,7 +456,7 @@ git add Sources/SpentCore/State/UsageCoordinator.swift Tests/SpentCoreTests/Usag
 git commit -m "feat: coordinate provider freshness"
 ~~~
 
-### Task 6: Build the accessible menu-bar UI and first-run integration
+### Task 6: Build the accessible menu-bar UI and user-directed integration
 
 **Files:**
 - Create: Sources/Spent/App/SpentAppDelegate.swift
@@ -507,7 +507,7 @@ Expected: FAIL because UsageDisplayModel is absent.
 
 UsageDisplayModel maps codex to codex-mark and Codex 사용량, and claude to claude-mark and Claude Code 사용량. MenuBarContent renders both template images, compact text, reset time using Date.FormatStyle.dateTime.hour().minute(), last observation time, a 새로고침 button, and 종료 button. Attach accessibilityLabel to every product mark. When width is constrained, preserve each mark plus nearest window; retain all windows in the popover.
 
-SpentAppDelegate calls NSApp.setActivationPolicy(.accessory). First launch resolves CLIs, copies signed SpentRelay to ~/Library/Application Support/Spent/bin/SpentRelay with mode 0o755, calls installIfNeeded, and maps no Claude snapshot to awaitingFirstResponse. A DispatchSource filesystem watcher watches write, rename, and delete, recreates itself after rename/delete, debounces for 100 milliseconds, then calls coordinator.refreshClaude. Wrap SMAppService.mainApp.register and unregister behind LaunchAtLoginService; expose an off-by-default 로그인 시 Spent 실행 toggle.
+SpentAppDelegate calls NSApp.setActivationPolicy(.accessory). First launch resolves CLIs, copies signed SpentRelay to ~/Library/Application Support/Spent/bin/SpentRelay with mode 0o755, but never writes Claude settings. When no Claude snapshot exists, map state to awaitingFirstResponse and show Claude 연동하기. Its sheet copies the guide command and opens the settings file; it does not claim completion until the relay writes a valid snapshot. A DispatchSource filesystem watcher watches write, rename, and delete, recreates itself after rename/delete, debounces for 100 milliseconds, then calls coordinator.refreshClaude. Wrap SMAppService.mainApp.register and unregister behind LaunchAtLoginService; expose an off-by-default 로그인 시 Spent 실행 toggle.
 
 Place reviewed official monochrome PDF marks at the two resource paths. If release approval for either mark is unavailable, stop the release instead of substituting an unapproved mark.
 
@@ -565,4 +565,3 @@ git commit -m "docs: record Spent release validation"
 - Spec coverage: Tasks 1–2 establish native app and safe discovery; Task 3 implements exact Codex readings; Task 4 uses only official Claude status-line data and preserves existing configuration; Task 5 covers freshness and isolated failures; Task 6 covers approved product marks, accessibility, setup, watcher, startup toggle, and privacy; Task 7 covers real-provider, removal, and UI validation.
 - Placeholder scan: no deferred implementation marker remains. Approved brand marks are an explicit release gate, not a license to substitute an unreviewed asset.
 - Type consistency: providers emit UsageSnapshot; UsageWindow consistently contains durationMinutes, usedPercent, and resetsAt; UsageCoordinator keys snapshots by ProductID; UI starts from UsageDisplayModel(snapshot:).
-
