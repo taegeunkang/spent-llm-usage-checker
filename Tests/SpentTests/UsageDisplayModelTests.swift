@@ -7,6 +7,11 @@ final class UsageDisplayModelTests: XCTestCase {
         XCTAssertEqual(SpentBranding.logoResourceName, "spent_logo")
     }
 
+    func testProductMarksLoadFromBundledImageFiles() {
+        XCTAssertNotNil(ProductImageLoader.image(named: "gpt", extension: "png"))
+        XCTAssertNotNil(ProductImageLoader.image(named: "claude", extension: "webp"))
+    }
+
     func testReadyCodexUsesMarkAndBothWindows() {
         let snapshot = UsageSnapshot(
             product: .codex,

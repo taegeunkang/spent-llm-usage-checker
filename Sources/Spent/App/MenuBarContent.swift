@@ -6,6 +6,15 @@ enum SpentBranding {
     static let logoResourceName = "spent_logo"
 }
 
+enum ProductImageLoader {
+    static func image(named name: String, extension fileExtension: String) -> NSImage? {
+        guard let url = Bundle.module.url(forResource: name, withExtension: fileExtension) else {
+            return nil
+        }
+        return NSImage(contentsOf: url)
+    }
+}
+
 struct MenuBarContent: View {
     @ObservedObject var coordinator: UsageCoordinator
     let guide: ClaudeStatusLineGuide?
@@ -28,8 +37,7 @@ struct MenuBarContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Image(SpentBranding.logoResourceName, bundle: .module)
-                    .resizable()
+                BundledImage(name: SpentBranding.logoResourceName, fileExtension: "png")
                     .scaledToFit()
                     .frame(width: 28, height: 28)
                     .accessibilityLabel("Spent")
@@ -143,11 +151,26 @@ private struct ProductMark: View {
     let size: CGFloat
 
     var body: some View {
-        Image(model.iconResourceName, bundle: .module)
-            .resizable()
+        BundledImage(
+            name: model.iconResourceName,
+            fileExtension: model.iconResourceName == "claude" ? "webp" : "png"
+        )
             .scaledToFit()
             .frame(width: size, height: size)
             .accessibilityLabel(model.accessibilityLabel)
+    }
+}
+
+private struct BundledImage: View {
+    let name: String
+    let fileExtension: String
+
+    var body: some View {
+        if let image = ProductImageLoader.image(named: name, extension: fileExtension) {
+            Image(nsImage: image).resizable()
+        } else {
+            Image(systemName: "photo").resizable()
+        }
     }
 }
 
