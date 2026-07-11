@@ -192,7 +192,7 @@ struct MenuBarLabel: View {
                 )
                 let model = UsageDisplayModel(snapshot: snapshot)
                 HStack(spacing: 3) {
-                    ProductMark(model: model, size: 14)
+                    MenuBarProductMark(model: model, size: 14)
                     ViewThatFits(in: .horizontal) {
                         Text(model.compactText)
                         Text(nearestWindowText(for: snapshot))
@@ -208,6 +208,18 @@ struct MenuBarLabel: View {
             return UsageFormatter.menuText(for: snapshot)
         }
         return "\(UsageFormatter.windowLabel(minutes: window.durationMinutes)) \(window.usedPercent)%"
+    }
+}
+
+private struct MenuBarProductMark: View {
+    let model: UsageDisplayModel
+    let size: CGFloat
+
+    var body: some View {
+        BundledImage(name: model.menuBarIconResourceName, fileExtension: "png")
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityLabel(model.accessibilityLabel)
     }
 }
 

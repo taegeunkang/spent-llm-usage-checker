@@ -12,6 +12,15 @@ struct UsageDisplayModel {
         }
     }
 
+    var menuBarIconResourceName: String {
+        switch snapshot.product {
+        case .codex:
+            "gpt_menu_template"
+        case .claude:
+            "claude_menu_template"
+        }
+    }
+
     var accessibilityLabel: String {
         switch snapshot.product {
         case .codex:

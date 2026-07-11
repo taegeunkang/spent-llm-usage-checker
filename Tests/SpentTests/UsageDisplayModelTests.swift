@@ -27,6 +27,7 @@ final class UsageDisplayModelTests: XCTestCase {
         let model = UsageDisplayModel(snapshot: snapshot)
 
         XCTAssertEqual(model.iconResourceName, "gpt")
+        XCTAssertEqual(model.menuBarIconResourceName, "gpt_menu_template")
         XCTAssertEqual(model.accessibilityLabel, "Codex 사용량")
         XCTAssertEqual(model.compactText, "5h 38% · 7d 61%")
     }
@@ -49,6 +50,7 @@ final class UsageDisplayModelTests: XCTestCase {
 
         XCTAssertEqual(model.compactText, "갱신 필요")
         XCTAssertEqual(model.iconResourceName, "claude")
+        XCTAssertEqual(model.menuBarIconResourceName, "claude_menu_template")
         XCTAssertFalse(model.showsUsageDetails)
         XCTAssertEqual(model.statusText, "갱신 필요")
     }
