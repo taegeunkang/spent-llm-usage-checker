@@ -1,8 +1,8 @@
-# Claude Code · Codex 메뉴 바 사용량 표시기 설계
+# Spent — Claude Code · Codex 메뉴 바 사용량 표시기 설계
 
 ## 목표
 
-macOS 메뉴 바 앱이 사용자가 이미 설치하고 로그인한 Claude Code와 Codex를 자동 탐색해, 두 제품의 정확한 제한 사용량을 표시한다. 앱은 별도 로그인이나 API 키 입력을 요구하지 않으며, 사용량을 추정하지 않는다.
+Spent는 macOS 메뉴 바 앱으로, 사용자가 이미 설치하고 로그인한 Claude Code와 Codex를 자동 탐색해 두 제품의 정확한 제한 사용량을 표시한다. 앱은 별도 로그인이나 API 키 입력을 요구하지 않으며, 사용량을 추정하지 않는다.
 
 ## 범위
 
@@ -53,7 +53,7 @@ Claude Code의 공식 custom status line 입력에 포함되는 `rate_limits` �
 
 1. Claude Code의 사용자 설정에 custom status line이 없을 경우에만, 안정된 helper 경로를 command로 등록한다.
 2. helper는 Claude가 stdin으로 전달한 JSON에서 `rate_limits.five_hour`와 `rate_limits.seven_day`의 사용률·reset epoch만 추출하고, 관측 시각은 helper가 기록 시점에 생성한다.
-3. helper는 추출 결과만 앱 전용 Application Support 디렉터리의 `claude-usage.json`에 원자적으로 쓰고 권한을 `0600`으로 지정한다.
+3. helper는 추출 결과만 `~/Library/Application Support/Spent/claude-usage.json`에 원자적으로 쓰고 권한을 `0600`으로 지정한다.
 4. 앱은 파일 감시로 스냅샷을 반영한다.
 
 기존 custom status line이 있으면 등록하지 않는다. 화면은 `기존 Claude status line 사용 중 — 연동 안 함`으로 표시하고, 사용자가 직접 해제·연결할 수 있게 한다. 앱 제거 시 앱이 만든 status line 설정만 복원·제거한다.
