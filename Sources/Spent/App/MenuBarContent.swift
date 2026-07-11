@@ -23,6 +23,7 @@ struct MenuBarContent: View {
     let launchAtLogin: LaunchAtLoginService
     @State private var showingClaudeSetup = false
     @State private var claudeSetupInstruction: String?
+    @State private var showingSettings = false
     @State private var launchAtLoginEnabled: Bool
 
     init(
@@ -67,6 +68,9 @@ struct MenuBarContent: View {
                 Button("새로고침") {
                     Task { await coordinator.refreshAll() }
                 }
+                Button("설정") {
+                    showingSettings = true
+                }
                 Spacer()
                 Button("종료") {
                     NSApp.terminate(nil)
@@ -79,6 +83,9 @@ struct MenuBarContent: View {
             if let guide, let claudeSetupInstruction {
                 ClaudeSetupSheet(guide: guide, instruction: claudeSetupInstruction)
             }
+        }
+        .sheet(isPresented: $showingSettings) {
+            MenuBarSettingsSheet(coordinator: coordinator)
         }
     }
 
@@ -186,32 +193,61 @@ private struct BundledImage: View {
 
 struct MenuBarLabel: View {
     @ObservedObject var coordinator: UsageCoordinator
+    @AppStorage(MenuBarUsageSettings.showCodexUsageKey) private var showCodexUsage = false
+    @AppStorage(MenuBarUsageSettings.showClaudeUsageKey) private var showClaudeUsage = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            BundledImage(name: SpentBranding.menuBarLogoResourceName, fileExtension: "png")
-                .scaledToFit()
-                .frame(
-                    width: SpentBranding.menuBarIconPointSize,
-                    height: SpentBranding.menuBarIconPointSize
-                )
-                .clipped()
-                .fixedSize()
-                .accessibilityLabel("Spent")
-
-            ForEach(visibleProducts, id: \.self) { product in
-                let snapshot = snapshot(for: product)
-                let model = UsageDisplayModel(snapshot: snapshot)
-                HStack(spacing: 3) {
-                    MenuBarProductMark(model: model, size: 14)
-                    ViewThatFits(in: .horizontal) {
-                        Text(model.compactText)
-                        Text(nearestWindowText(for: snapshot))
+        if showsUsageText {
+            if usageEntries.isEmpty {
+                SpentMenuBarMark()
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(usageEntries, id: \.self) { entry in
+                        Text(entry)
+                            .monospacedDigit()
                     }
-                    .monospacedDigit()
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                SpentMenuBarMark()
+
+                ForEach(visibleProducts, id: \.self) { product in
+                    let snapshot = snapshot(for: product)
+                    let model = UsageDisplayModel(snapshot: snapshot)
+                    HStack(spacing: 3) {
+                        MenuBarProductMark(model: model, size: 14)
+                        ViewThatFits(in: .horizontal) {
+                            Text(model.compactText)
+                            Text(nearestWindowText(for: snapshot))
+                        }
+                        .monospacedDigit()
+                    }
                 }
             }
         }
+    }
+
+    private var showsUsageText: Bool {
+        showCodexUsage || showClaudeUsage
+    }
+
+    private var usageEntries: [String] {
+        MenuBarUsageDisplay.entries(
+            snapshots: coordinator.snapshots,
+            selected: selectedProducts
+        )
+    }
+
+    private var selectedProducts: [ProductID] {
+        var products: [ProductID] = []
+        if showCodexUsage {
+            products.append(.codex)
+        }
+        if showClaudeUsage {
+            products.append(.claude)
+        }
+        return products
     }
 
     private func nearestWindowText(for snapshot: UsageSnapshot) -> String {
@@ -232,6 +268,20 @@ struct MenuBarLabel: View {
         ProductID.allCases.filter {
             UsageDisplayModel(snapshot: snapshot(for: $0)).isVisibleInMenu
         }
+    }
+}
+
+private struct SpentMenuBarMark: View {
+    var body: some View {
+        BundledImage(name: SpentBranding.menuBarLogoResourceName, fileExtension: "png")
+            .scaledToFit()
+            .frame(
+                width: SpentBranding.menuBarIconPointSize,
+                height: SpentBranding.menuBarIconPointSize
+            )
+            .clipped()
+            .fixedSize()
+            .accessibilityLabel("Spent")
     }
 }
 
@@ -270,5 +320,71 @@ private struct ClaudeSetupSheet: View {
         }
         .padding()
         .frame(width: 440)
+    }
+}
+
+private struct MenuBarSettingsSheet: View {
+    @ObservedObject var coordinator: UsageCoordinator
+    @AppStorage(MenuBarUsageSettings.showCodexUsageKey) private var showCodexUsage = false
+    @AppStorage(MenuBarUsageSettings.showClaudeUsageKey) private var showClaudeUsage = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("설정")
+                .font(.headline)
+
+            Form {
+                Section("메뉴 바에 사용량 표시") {
+                    Toggle("Codex", isOn: $showCodexUsage)
+                    Toggle("Claude", isOn: $showClaudeUsage)
+                }
+
+                Section("연동 상태") {
+                    ConnectionStatusRow(
+                        product: .codex,
+                        snapshot: snapshot(for: .codex)
+                    )
+                    ConnectionStatusRow(
+                        product: .claude,
+                        snapshot: snapshot(for: .claude)
+                    )
+                }
+            }
+            .formStyle(.grouped)
+
+            HStack {
+                Spacer()
+                Button("완료") {
+                    dismiss()
+                }
+            }
+        }
+        .padding()
+        .frame(width: 340)
+    }
+
+    private func snapshot(for product: ProductID) -> UsageSnapshot {
+        coordinator.snapshots[product] ?? UsageSnapshot(
+            product: product,
+            state: product == .claude ? .awaitingFirstResponse : .missingCLI
+        )
+    }
+}
+
+private struct ConnectionStatusRow: View {
+    let product: ProductID
+    let snapshot: UsageSnapshot
+
+    var body: some View {
+        let connected = MenuBarUsageDisplay.isConnected(snapshot)
+        HStack {
+            Text(product == .codex ? "Codex" : "Claude")
+            Spacer()
+            Image(systemName: connected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(connected ? .green : .secondary)
+            Text(connected ? "연동됨" : "연동 안 됨")
+                .foregroundStyle(.secondary)
+        }
     }
 }

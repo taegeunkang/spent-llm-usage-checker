@@ -4,6 +4,10 @@ import XCTest
 
 @MainActor
 final class UsageCoordinatorTests: XCTestCase {
+    func testDefaultRefreshIntervalIsThirtySeconds() {
+        XCTAssertEqual(UsageCoordinator.defaultRefreshInterval, 30)
+    }
+
     func testCoordinatorKeepsClaudeWhenCodexFails() async {
         let codex = FakeUsageProvider(
             product: .codex,

@@ -13,6 +13,8 @@ extension UsageSnapshotFileStore: ClaudeSnapshotReading {
 
 @MainActor
 public final class UsageCoordinator: ObservableObject {
+    public static let defaultRefreshInterval: TimeInterval = 30
+
     @Published public private(set) var snapshots: [ProductID: UsageSnapshot]
 
     private let codexProvider: any UsageProviding
@@ -33,7 +35,7 @@ public final class UsageCoordinator: ObservableObject {
         now: @escaping @Sendable () -> Date = Date.init,
         codexTTL: TimeInterval = 60,
         claudeTTL: TimeInterval = 600,
-        refreshInterval: TimeInterval = 60
+        refreshInterval: TimeInterval = UsageCoordinator.defaultRefreshInterval
     ) {
         self.codexProvider = codexProvider
         self.claudeSource = claudeSource
