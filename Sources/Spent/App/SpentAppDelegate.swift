@@ -67,21 +67,43 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
 
     func showSettingsInDock() {
         NSApp.setActivationPolicy(.regular)
+        applySpentApplicationIcon()
+        applySpentDockTileIcon()
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func returnToMenuBarOnly() {
+        NSApp.dockTile.contentView = nil
+        NSApp.dockTile.display()
         NSApp.setActivationPolicy(.accessory)
     }
 
     func applySpentApplicationIcon() {
-        guard let icon = ProductImageLoader.image(
-            named: SpentBranding.logoResourceName,
-            extension: "png"
-        ) else {
+        guard let icon = spentApplicationIcon() else {
             return
         }
         NSApp.applicationIconImage = icon
+    }
+
+    private func applySpentDockTileIcon() {
+        guard let icon = spentApplicationIcon() else {
+            return
+        }
+        let imageView = NSImageView(
+            frame: NSRect(x: 0, y: 0, width: 128, height: 128)
+        )
+        imageView.image = icon
+        imageView.imageAlignment = .alignCenter
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        NSApp.dockTile.contentView = imageView
+        NSApp.dockTile.display()
+    }
+
+    private func spentApplicationIcon() -> NSImage? {
+        ProductImageLoader.image(
+            named: SpentBranding.logoResourceName,
+            extension: "png"
+        )
     }
 
     private func installRelayIfAvailable() -> URL? {

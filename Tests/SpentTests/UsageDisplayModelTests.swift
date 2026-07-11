@@ -38,6 +38,29 @@ final class UsageDisplayModelTests: XCTestCase {
         XCTAssertEqual(applicationIcon.size, expectedIcon.size)
     }
 
+    @MainActor
+    func testSettingsWindowUsesSpentLogoAsDockTileContent() throws {
+        let application = NSApplication.shared
+        let initialPolicy = application.activationPolicy()
+        let previousContentView = application.dockTile.contentView
+        defer {
+            application.dockTile.contentView = previousContentView
+            application.setActivationPolicy(initialPolicy)
+        }
+
+        let delegate = SpentAppDelegate()
+        delegate.showSettingsInDock()
+
+        let dockImageView = try XCTUnwrap(application.dockTile.contentView as? NSImageView)
+        let expectedIcon = try XCTUnwrap(
+            ProductImageLoader.image(named: SpentBranding.logoResourceName, extension: "png")
+        )
+        XCTAssertEqual(dockImageView.image?.size, expectedIcon.size)
+
+        delegate.returnToMenuBarOnly()
+        XCTAssertNil(application.dockTile.contentView)
+    }
+
     func testSettingsWindowSizeShowsBothConnectionRowsWithoutScrolling() {
         XCTAssertEqual(SpentSettingsWindow.width, 400)
         XCTAssertEqual(SpentSettingsWindow.height, 420)
