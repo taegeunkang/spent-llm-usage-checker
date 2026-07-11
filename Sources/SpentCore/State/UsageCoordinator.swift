@@ -21,6 +21,8 @@ public final class UsageCoordinator {
     private let codexTTL: TimeInterval
     private let claudeTTL: TimeInterval
     private var refreshTask: Task<Void, Never>?
+    private var codexRefreshGeneration: UInt64 = 0
+    private var scheduledRefreshGeneration: UInt64 = 0
 
     public init(
         codexProvider: any UsageProviding,
@@ -43,8 +45,10 @@ public final class UsageCoordinator {
             return
         }
 
+        scheduledRefreshGeneration &+= 1
+        let generation = scheduledRefreshGeneration
         refreshTask = Task { [weak self] in
-            await self?.refreshAll()
+            await self?.refreshAll(scheduledRefreshGeneration: generation)
 
             while !Task.isCancelled {
                 do {
@@ -56,7 +60,7 @@ public final class UsageCoordinator {
                 guard !Task.isCancelled else {
                     return
                 }
-                await self?.refreshCodex()
+                await self?.refreshCodex(scheduledRefreshGeneration: generation)
             }
         }
     }
@@ -64,15 +68,37 @@ public final class UsageCoordinator {
     public func stop() {
         refreshTask?.cancel()
         refreshTask = nil
+        scheduledRefreshGeneration &+= 1
     }
 
     public func refreshAll() async {
-        await refreshCodex()
-        await refreshClaude()
+        await refreshAll(scheduledRefreshGeneration: nil)
     }
 
     public func refreshCodex() async {
+        await refreshCodex(scheduledRefreshGeneration: nil)
+    }
+
+    public func refreshClaude() async {
+        refreshClaude(scheduledRefreshGeneration: nil)
+    }
+
+    private func refreshAll(scheduledRefreshGeneration: UInt64?) async {
+        await refreshCodex(scheduledRefreshGeneration: scheduledRefreshGeneration)
+        guard isCurrentScheduledRefresh(scheduledRefreshGeneration) else {
+            return
+        }
+        refreshClaude(scheduledRefreshGeneration: scheduledRefreshGeneration)
+    }
+
+    private func refreshCodex(scheduledRefreshGeneration: UInt64?) async {
+        codexRefreshGeneration &+= 1
+        let generation = codexRefreshGeneration
         let snapshot = await codexProvider.refresh()
+        guard generation == codexRefreshGeneration,
+              isCurrentScheduledRefresh(scheduledRefreshGeneration) else {
+            return
+        }
         snapshots[.codex] = snapshotByMarkingStaleIfNeeded(
             snapshot,
             product: .codex,
@@ -80,7 +106,11 @@ public final class UsageCoordinator {
         )
     }
 
-    public func refreshClaude() async {
+    private func refreshClaude(scheduledRefreshGeneration: UInt64?) {
+        guard isCurrentScheduledRefresh(scheduledRefreshGeneration) else {
+            return
+        }
+
         do {
             guard let snapshot = try claudeSource.load() else {
                 preserveSetupStateOrAwaitFirstResponse()
@@ -95,6 +125,10 @@ public final class UsageCoordinator {
         } catch {
             // Keep the last known Claude snapshot until a relay snapshot can be read again.
         }
+    }
+
+    private func isCurrentScheduledRefresh(_ generation: UInt64?) -> Bool {
+        generation.map { $0 == scheduledRefreshGeneration } ?? true
     }
 
     private func preserveSetupStateOrAwaitFirstResponse() {

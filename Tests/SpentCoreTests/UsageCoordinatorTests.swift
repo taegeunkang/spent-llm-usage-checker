@@ -139,6 +139,61 @@ final class UsageCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(coordinator.snapshots[.codex]?.state, .stale)
     }
+
+    func testStopPreventsStartedRefreshFromPublishingAfterward() async {
+        let controller = DelayedRefreshController()
+        let coordinator = UsageCoordinator(
+            codexProvider: DelayedUsageProvider(controller: controller),
+            claudeSource: FakeClaudeSnapshotSource(snapshot: nil)
+        )
+
+        coordinator.start()
+        await controller.waitForRefresh(number: 1)
+
+        coordinator.stop()
+        await controller.resolve(
+            refresh: 1,
+            with: UsageSnapshot(product: .codex, state: .invalidResponse)
+        )
+        await Task.yield()
+
+        XCTAssertNil(coordinator.snapshots[.codex])
+    }
+
+    func testNewerStartedRefreshWinsWhenCompletionsAreReversed() async {
+        let controller = DelayedRefreshController()
+        let coordinator = UsageCoordinator(
+            codexProvider: DelayedUsageProvider(controller: controller),
+            claudeSource: FakeClaudeSnapshotSource(snapshot: nil)
+        )
+
+        let firstRefresh = Task {
+            await coordinator.refreshCodex()
+        }
+        await controller.waitForRefresh(number: 1)
+
+        let secondRefresh = Task {
+            await coordinator.refreshCodex()
+        }
+        await controller.waitForRefresh(number: 2)
+
+        let newer = UsageSnapshot(
+            product: .codex,
+            windows: [UsageWindow(durationMinutes: 300, usedPercent: 80, resetsAt: nil)],
+            state: .ready
+        )
+        let older = UsageSnapshot(
+            product: .codex,
+            windows: [UsageWindow(durationMinutes: 300, usedPercent: 10, resetsAt: nil)],
+            state: .ready
+        )
+        await controller.resolve(refresh: 2, with: newer)
+        await secondRefresh.value
+        await controller.resolve(refresh: 1, with: older)
+        await firstRefresh.value
+
+        XCTAssertEqual(coordinator.snapshots[.codex], newer)
+    }
 }
 
 private struct FakeUsageProvider: UsageProviding {
@@ -179,4 +234,49 @@ private struct FakeClaudeSnapshotSource: ClaudeSnapshotReading {
 
 private enum SourceError: Error {
     case failed
+}
+
+private struct DelayedUsageProvider: UsageProviding {
+    let product: ProductID = .codex
+    let controller: DelayedRefreshController
+
+    func refresh() async -> UsageSnapshot {
+        await controller.nextSnapshot()
+    }
+}
+
+private actor DelayedRefreshController {
+    private var startedRefreshes = 0
+    private var pendingSnapshots: [Int: CheckedContinuation<UsageSnapshot, Never>] = [:]
+    private var startWaiters: [(number: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+    func nextSnapshot() async -> UsageSnapshot {
+        startedRefreshes += 1
+        let refresh = startedRefreshes
+        resumeStartWaiters()
+
+        return await withCheckedContinuation { continuation in
+            pendingSnapshots[refresh] = continuation
+        }
+    }
+
+    func waitForRefresh(number: Int) async {
+        guard startedRefreshes < number else {
+            return
+        }
+
+        await withCheckedContinuation { continuation in
+            startWaiters.append((number, continuation))
+        }
+    }
+
+    func resolve(refresh: Int, with snapshot: UsageSnapshot) {
+        pendingSnapshots.removeValue(forKey: refresh)?.resume(returning: snapshot)
+    }
+
+    private func resumeStartWaiters() {
+        let readyWaiters = startWaiters.filter { $0.number <= startedRefreshes }
+        startWaiters.removeAll { $0.number <= startedRefreshes }
+        readyWaiters.forEach { $0.continuation.resume() }
+    }
 }
