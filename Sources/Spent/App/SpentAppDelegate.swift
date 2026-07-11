@@ -60,7 +60,6 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
                     claudeCLIAvailable: installations[.claude] != nil
                 )
             )
-            await coordinator.refreshAll()
             coordinator.start()
         }
     }

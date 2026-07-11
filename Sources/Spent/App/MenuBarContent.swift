@@ -50,15 +50,6 @@ struct MenuBarContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                BundledImage(name: SpentBranding.logoResourceName, fileExtension: "png")
-                    .scaledToFit()
-                    .frame(width: 28, height: 28)
-                    .accessibilityLabel("Spent")
-                Text("Spent")
-                    .font(.headline)
-            }
-
             ForEach(visibleProducts, id: \.self) { product in
                 productSection(for: snapshot(for: product))
             }
