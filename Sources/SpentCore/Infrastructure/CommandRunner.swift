@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 public struct Command: Sendable, Equatable {
@@ -27,10 +28,15 @@ public protocol CommandRunning: Sendable {
 }
 
 public struct SystemCommandRunner: CommandRunning {
-    private let timeout: TimeInterval
+    private static let defaultTimeout: TimeInterval = 10
+    private static let nanosecondsPerSecond: TimeInterval = 1_000_000_000
+    private static let maximumTimeout: TimeInterval = TimeInterval(Int64.max) / nanosecondsPerSecond
+    private static let terminationGracePeriod: UInt64 = 100_000_000
+
+    private let timeoutNanoseconds: UInt64
 
     public init(timeout: TimeInterval = 10) {
-        self.timeout = timeout
+        timeoutNanoseconds = Self.normalizedNanoseconds(for: timeout)
     }
 
     public func run(_ command: Command) async throws -> CommandOutput {
@@ -65,10 +71,20 @@ public struct SystemCommandRunner: CommandRunning {
             }
 
             Task {
-                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                execution.terminateIfRunning()
+                try? await Task.sleep(nanoseconds: timeoutNanoseconds)
+                execution.timeout(
+                    gracePeriodNanoseconds: Self.terminationGracePeriod
+                )
             }
         }
+    }
+
+    private static func normalizedNanoseconds(for timeout: TimeInterval) -> UInt64 {
+        guard timeout.isFinite, timeout >= 0 else {
+            return UInt64(defaultTimeout * nanosecondsPerSecond)
+        }
+
+        return UInt64(min(timeout, maximumTimeout) * nanosecondsPerSecond)
     }
 }
 
@@ -93,11 +109,42 @@ private final class ProcessExecution: @unchecked Sendable {
         resume(with: .failure(error))
     }
 
-    func terminateIfRunning() {
+    func timeout(gracePeriodNanoseconds: UInt64) {
         lock.lock()
-        defer { lock.unlock() }
-        guard let process, continuation != nil, process.isRunning else { return }
-        process.terminate()
+        guard let process, let continuation else {
+            lock.unlock()
+            return
+        }
+        self.continuation = nil
+        lock.unlock()
+
+        if process.isRunning {
+            process.terminate()
+            Task {
+                try? await Task.sleep(nanoseconds: gracePeriodNanoseconds)
+                forceKillIfRunning()
+            }
+        }
+
+        continuation.resume(
+            returning: CommandOutput(
+                status: -1,
+                stdout: "",
+                stderr: "Command timed out."
+            )
+        )
+    }
+
+    private func forceKillIfRunning() {
+        lock.lock()
+        guard let process, process.isRunning else {
+            lock.unlock()
+            return
+        }
+        let processIdentifier = process.processIdentifier
+        lock.unlock()
+
+        kill(processIdentifier, SIGKILL)
     }
 
     private func resume(with result: Result<CommandOutput, Error>) {
