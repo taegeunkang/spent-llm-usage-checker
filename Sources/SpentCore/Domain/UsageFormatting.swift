@@ -1,6 +1,10 @@
 import Foundation
 
 public enum UsageFormatter {
+    public static func remainingPercentText(usedPercent: Int) -> String {
+        "\(100 - usedPercent)% 남음"
+    }
+
     public static func windowLabel(minutes: Int?) -> String {
         switch minutes {
         case 300:
@@ -20,7 +24,9 @@ public enum UsageFormatter {
         }
 
         return snapshot.windows
-            .map { "\(windowLabel(minutes: $0.durationMinutes)) \($0.usedPercent)%" }
+            .map {
+                "\(windowLabel(minutes: $0.durationMinutes)) \(remainingPercentText(usedPercent: $0.usedPercent))"
+            }
             .joined(separator: " · ")
     }
 }

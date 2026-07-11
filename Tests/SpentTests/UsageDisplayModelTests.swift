@@ -14,7 +14,7 @@ final class UsageDisplayModelTests: XCTestCase {
         XCTAssertNotNil(ProductImageLoader.image(named: "claude", extension: "webp"))
     }
 
-    func testReadyCodexUsesMarkAndBothWindows() {
+    func testReadyCodexUsesMarkAndBothRemainingWindows() {
         let snapshot = UsageSnapshot(
             product: .codex,
             observedAt: .now,
@@ -29,8 +29,9 @@ final class UsageDisplayModelTests: XCTestCase {
 
         XCTAssertEqual(model.iconResourceName, "gpt")
         XCTAssertEqual(model.menuBarIconResourceName, "gpt_menu_template")
-        XCTAssertEqual(model.accessibilityLabel, "Codex 사용량")
-        XCTAssertEqual(model.compactText, "5h 38% · 7d 61%")
+        XCTAssertEqual(model.accessibilityLabel, "Codex 남은 사용량")
+        XCTAssertEqual(model.compactText, "5h 62% 남음 · 7d 39% 남음")
+        XCTAssertTrue(model.isVisibleInMenu)
     }
 
     func testStaleClaudeOmitsOldPercentage() {
@@ -77,5 +78,26 @@ final class UsageDisplayModelTests: XCTestCase {
         )
 
         XCTAssertEqual(model.statusText, "기존 Claude status line 사용 중 — 연동 안 함")
+    }
+
+    func testClaudeWithoutSubscriptionSnapshotIsNotVisible() {
+        let model = UsageDisplayModel(
+            snapshot: UsageSnapshot(product: .claude, state: .awaitingFirstResponse)
+        )
+
+        XCTAssertFalse(model.isVisibleInMenu)
+    }
+
+    func testClaudeWithReportedUsageIsVisible() {
+        let model = UsageDisplayModel(
+            snapshot: UsageSnapshot(
+                product: .claude,
+                windows: [UsageWindow(durationMinutes: 300, usedPercent: 22, resetsAt: nil)],
+                state: .ready
+            )
+        )
+
+        XCTAssertEqual(model.accessibilityLabel, "Claude 남은 사용량")
+        XCTAssertTrue(model.isVisibleInMenu)
     }
 }

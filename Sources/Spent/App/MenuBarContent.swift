@@ -47,7 +47,7 @@ struct MenuBarContent: View {
                     .font(.headline)
             }
 
-            ForEach(ProductID.allCases, id: \.self) { product in
+            ForEach(visibleProducts, id: \.self) { product in
                 productSection(for: snapshot(for: product))
             }
 
@@ -98,7 +98,9 @@ struct MenuBarContent: View {
             if model.showsUsageDetails {
                 ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { _, window in
                     HStack {
-                        Text("\(UsageFormatter.windowLabel(minutes: window.durationMinutes)) \(window.usedPercent)%")
+                        Text(
+                            "\(UsageFormatter.windowLabel(minutes: window.durationMinutes)) \(UsageFormatter.remainingPercentText(usedPercent: window.usedPercent))"
+                        )
                         Spacer()
                         if let resetsAt = window.resetsAt {
                             Text("재설정 \(resetsAt.formatted(.dateTime.hour().minute()))")
@@ -136,6 +138,12 @@ struct MenuBarContent: View {
             product: product,
             state: product == .claude ? .awaitingFirstResponse : .missingCLI
         )
+    }
+
+    private var visibleProducts: [ProductID] {
+        ProductID.allCases.filter {
+            UsageDisplayModel(snapshot: snapshot(for: $0)).isVisibleInMenu
+        }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
@@ -191,11 +199,8 @@ struct MenuBarLabel: View {
                 .fixedSize()
                 .accessibilityLabel("Spent")
 
-            ForEach(ProductID.allCases, id: \.self) { product in
-                let snapshot = coordinator.snapshots[product] ?? UsageSnapshot(
-                    product: product,
-                    state: product == .claude ? .awaitingFirstResponse : .missingCLI
-                )
+            ForEach(visibleProducts, id: \.self) { product in
+                let snapshot = snapshot(for: product)
                 let model = UsageDisplayModel(snapshot: snapshot)
                 HStack(spacing: 3) {
                     MenuBarProductMark(model: model, size: 14)
@@ -213,7 +218,20 @@ struct MenuBarLabel: View {
         guard snapshot.state == .ready, let window = snapshot.windows.first else {
             return UsageFormatter.menuText(for: snapshot)
         }
-        return "\(UsageFormatter.windowLabel(minutes: window.durationMinutes)) \(window.usedPercent)%"
+        return "\(UsageFormatter.windowLabel(minutes: window.durationMinutes)) \(UsageFormatter.remainingPercentText(usedPercent: window.usedPercent))"
+    }
+
+    private func snapshot(for product: ProductID) -> UsageSnapshot {
+        coordinator.snapshots[product] ?? UsageSnapshot(
+            product: product,
+            state: product == .claude ? .awaitingFirstResponse : .missingCLI
+        )
+    }
+
+    private var visibleProducts: [ProductID] {
+        ProductID.allCases.filter {
+            UsageDisplayModel(snapshot: snapshot(for: $0)).isVisibleInMenu
+        }
     }
 }
 

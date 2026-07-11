@@ -24,9 +24,9 @@ struct UsageDisplayModel {
     var accessibilityLabel: String {
         switch snapshot.product {
         case .codex:
-            "Codex 사용량"
+            "Codex 남은 사용량"
         case .claude:
-            "Claude Code 사용량"
+            "Claude 남은 사용량"
         }
     }
 
@@ -36,6 +36,13 @@ struct UsageDisplayModel {
 
     var showsUsageDetails: Bool {
         snapshot.state == .ready && !snapshot.windows.isEmpty
+    }
+
+    var isVisibleInMenu: Bool {
+        guard snapshot.product == .claude else {
+            return true
+        }
+        return !snapshot.windows.isEmpty && (snapshot.state == .ready || snapshot.state == .stale)
     }
 
     var statusText: String {
