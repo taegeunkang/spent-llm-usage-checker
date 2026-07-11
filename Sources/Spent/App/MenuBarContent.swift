@@ -4,6 +4,7 @@ import SpentCore
 
 enum SpentBranding {
     static let logoResourceName = "spent_logo"
+    static let menuBarLogoResourceName = "spent_menu_template"
 }
 
 enum ProductImageLoader {
@@ -179,6 +180,11 @@ struct MenuBarLabel: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            BundledImage(name: SpentBranding.menuBarLogoResourceName, fileExtension: "png")
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+                .accessibilityLabel("Spent")
+
             ForEach(ProductID.allCases, id: \.self) { product in
                 let snapshot = coordinator.snapshots[product] ?? UsageSnapshot(
                     product: product,
