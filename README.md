@@ -28,6 +28,8 @@ The relay writes only the reported usage windows and observation time. Its
 snapshot is local and is watched by the app so a new Claude response can update
 the menu bar.
 
+Spent packages the supplied `gpt.png` and `claude.webp` product marks unchanged.
+
 ## Claude setup and states
 
 If Claude has not produced a status-line response yet, Spent shows `Claude에서
