@@ -7,6 +7,7 @@ struct MenuBarContent: View {
     let guide: ClaudeStatusLineGuide?
     let launchAtLogin: LaunchAtLoginService
     @State private var showingClaudeSetup = false
+    @State private var claudeSetupInstruction: String?
     @State private var launchAtLoginEnabled: Bool
 
     init(
@@ -51,8 +52,8 @@ struct MenuBarContent: View {
         .padding()
         .frame(minWidth: 300)
         .sheet(isPresented: $showingClaudeSetup) {
-            if let guide {
-                ClaudeSetupSheet(guide: guide)
+            if let guide, let claudeSetupInstruction {
+                ClaudeSetupSheet(guide: guide, instruction: claudeSetupInstruction)
             }
         }
     }
@@ -70,10 +71,7 @@ struct MenuBarContent: View {
                     .monospacedDigit()
             }
 
-            if snapshot.windows.isEmpty {
-                Text(statusMessage(for: snapshot.state))
-                    .foregroundStyle(.secondary)
-            } else {
+            if model.showsUsageDetails {
                 ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { _, window in
                     HStack {
                         Text("\(UsageFormatter.windowLabel(minutes: window.durationMinutes)) \(window.usedPercent)%")
@@ -85,6 +83,9 @@ struct MenuBarContent: View {
                     }
                     .font(.subheadline)
                 }
+            } else {
+                Text(model.statusText)
+                    .foregroundStyle(.secondary)
             }
 
             if let observedAt = snapshot.observedAt {
@@ -95,6 +96,9 @@ struct MenuBarContent: View {
 
             if snapshot.product == .claude, snapshot.state == .awaitingFirstResponse || snapshot.state == .existingStatusLine {
                 Button("Claude 연동하기") {
+                    if let guide {
+                        claudeSetupInstruction = model.claudeSetupInstruction(using: guide)
+                    }
                     showingClaudeSetup = true
                 }
                 .disabled(guide == nil)
@@ -108,27 +112,6 @@ struct MenuBarContent: View {
             product: product,
             state: product == .claude ? .awaitingFirstResponse : .missingCLI
         )
-    }
-
-    private func statusMessage(for state: ProviderState) -> String {
-        switch state {
-        case .ready:
-            "확인 불가"
-        case .missingCLI:
-            "설치되지 않음"
-        case .signedOut:
-            "CLI 로그인 필요"
-        case .awaitingFirstResponse:
-            "Claude에서 첫 요청 후 표시"
-        case .existingStatusLine:
-            "기존 status line 유지 — 안내에 따라 relay 추가"
-        case .unsupported:
-            "이 계정 유형의 제한 정보 없음"
-        case .invalidResponse:
-            "지원되지 않는 Codex 버전"
-        case .stale:
-            "갱신 필요"
-        }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
@@ -147,7 +130,6 @@ private struct ProductMark: View {
 
     var body: some View {
         Image(model.iconResourceName, bundle: .module)
-            .renderingMode(.template)
             .resizable()
             .scaledToFit()
             .frame(width: size, height: size)
@@ -188,12 +170,13 @@ struct MenuBarLabel: View {
 
 private struct ClaudeSetupSheet: View {
     let guide: ClaudeStatusLineGuide
+    let instruction: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Claude 연동하기")
                 .font(.headline)
-            Text(guide.instruction(for: .standaloneStatusLine))
+            Text(instruction)
                 .textSelection(.enabled)
             Text("명령을 직접 설정에 추가하세요. Spent는 설정 파일을 수정하지 않으며, 유효한 relay 스냅샷이 기록될 때까지 연동 완료를 표시하지 않습니다.")
                 .foregroundStyle(.secondary)

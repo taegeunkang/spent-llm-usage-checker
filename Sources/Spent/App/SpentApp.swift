@@ -14,5 +14,6 @@ struct SpentApp: App {
         } label: {
             MenuBarLabel(coordinator: appDelegate.coordinator)
         }
+        .menuBarExtraStyle(.window)
     }
 }

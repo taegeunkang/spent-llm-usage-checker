@@ -26,12 +26,35 @@ final class UsageDisplayModelTests: XCTestCase {
             snapshot: UsageSnapshot(
                 product: .claude,
                 observedAt: .now,
-                windows: [UsageWindow(durationMinutes: 300, usedPercent: 22, resetsAt: nil)],
+                windows: [
+                    UsageWindow(
+                        durationMinutes: 300,
+                        usedPercent: 22,
+                        resetsAt: Date(timeIntervalSince1970: 1_784_000_000)
+                    )
+                ],
                 state: .stale
             )
         )
 
         XCTAssertEqual(model.compactText, "갱신 필요")
         XCTAssertEqual(model.iconResourceName, "claude")
+        XCTAssertFalse(model.showsUsageDetails)
+        XCTAssertEqual(model.statusText, "갱신 필요")
+    }
+
+    func testExistingClaudeStatusLineUsesExistingCustomStatusLineGuidance() {
+        let guide = ClaudeStatusLineGuide(
+            relayURL: URL(fileURLWithPath: "/tmp/SpentRelay"),
+            settingsURL: URL(fileURLWithPath: "/tmp/settings.json")
+        )
+        let model = UsageDisplayModel(
+            snapshot: UsageSnapshot(product: .claude, state: .existingStatusLine)
+        )
+
+        XCTAssertEqual(
+            model.claudeSetupInstruction(using: guide),
+            "Keep your existing Claude status line. Update it yourself to also run '/tmp/SpentRelay' with the same status-line JSON input in /tmp/settings.json."
+        )
     }
 }
