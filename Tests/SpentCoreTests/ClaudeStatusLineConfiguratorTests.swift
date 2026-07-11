@@ -43,6 +43,29 @@ final class ClaudeStatusLineConfiguratorTests: XCTestCase {
         XCTAssertEqual(record?["command"], #"'/Users/me/Library/Application Support/Spent/bin/Spent Relay'"'"'s'"#)
     }
 
+    func testConfiguratorDoesNotOverwriteStatusLineCreatedAfterInitialRead() throws {
+        let settings = try TemporaryJSONFile(contents: #"{"theme":"dark"}"#)
+        let recordURL = settings.url.deletingLastPathComponent().appending(path: "install.json")
+        let configurator = ClaudeStatusLineConfigurator(
+            settingsURL: settings.url,
+            installRecordURL: recordURL,
+            beforeConditionalWrite: {
+                try #"{"theme":"light","statusLine":{"command":"/usr/local/bin/user-status"}}"#
+                    .write(to: settings.url, atomically: true, encoding: .utf8)
+            }
+        )
+
+        XCTAssertEqual(
+            try configurator.installIfNeeded(relayURL: URL(fileURLWithPath: "/tmp/SpentRelay")),
+            .existingStatusLine
+        )
+        XCTAssertEqual(
+            try String(contentsOf: settings.url),
+            #"{"theme":"light","statusLine":{"command":"/usr/local/bin/user-status"}}"#
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: recordURL.path))
+    }
+
     func testRemoveIfOwnedLeavesChangedStatusLineUntouched() throws {
         let settings = try TemporaryJSONFile(contents: #"{"theme":"dark"}"#)
         let recordURL = settings.url.deletingLastPathComponent().appending(path: "install.json")
@@ -69,6 +92,29 @@ final class ClaudeStatusLineConfiguratorTests: XCTestCase {
         XCTAssertEqual(settingsObject?["theme"] as? String, "dark")
         XCTAssertNil(settingsObject?["statusLine"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: recordURL.path))
+    }
+
+    func testRemoveIfOwnedDoesNotRemoveStatusLineChangedAfterInitialRead() throws {
+        let settings = try TemporaryJSONFile(contents: #"{"theme":"dark"}"#)
+        let recordURL = settings.url.deletingLastPathComponent().appending(path: "install.json")
+        let configurator = ClaudeStatusLineConfigurator(settingsURL: settings.url, installRecordURL: recordURL)
+        _ = try configurator.installIfNeeded(relayURL: URL(fileURLWithPath: "/tmp/SpentRelay"))
+
+        let racingConfigurator = ClaudeStatusLineConfigurator(
+            settingsURL: settings.url,
+            installRecordURL: recordURL,
+            beforeConditionalWrite: {
+                try #"{"theme":"light","statusLine":{"command":"/usr/local/bin/user-status"}}"#
+                    .write(to: settings.url, atomically: true, encoding: .utf8)
+            }
+        )
+
+        XCTAssertFalse(try racingConfigurator.removeIfOwned())
+        XCTAssertEqual(
+            try String(contentsOf: settings.url),
+            #"{"theme":"light","statusLine":{"command":"/usr/local/bin/user-status"}}"#
+        )
+        XCTAssertTrue(FileManager.default.fileExists(atPath: recordURL.path))
     }
 }
 

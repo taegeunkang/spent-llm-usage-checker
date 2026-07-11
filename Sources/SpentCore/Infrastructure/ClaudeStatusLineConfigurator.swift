@@ -20,26 +20,48 @@ public struct ClaudeStatusLineConfigurator {
 
     private let settingsURL: URL
     private let installRecordURL: URL
+    private let beforeConditionalWrite: (() throws -> Void)?
 
     public init(
         settingsURL: URL = ClaudeStatusLineConfigurator.defaultSettingsURL,
         installRecordURL: URL = ClaudeStatusLineConfigurator.defaultInstallRecordURL
     ) {
+        self.init(
+            settingsURL: settingsURL,
+            installRecordURL: installRecordURL,
+            beforeConditionalWrite: nil
+        )
+    }
+
+    init(
+        settingsURL: URL,
+        installRecordURL: URL,
+        beforeConditionalWrite: (() throws -> Void)?
+    ) {
         self.settingsURL = settingsURL
         self.installRecordURL = installRecordURL
+        self.beforeConditionalWrite = beforeConditionalWrite
     }
 
     public func installIfNeeded(relayURL: URL) throws -> ClaudeStatusLineInstallResult {
-        var settings = try readSettings()
-        guard settings["statusLine"] == nil else {
-            return .existingStatusLine
+        let command = shellQuoted(relayURL.path)
+        for _ in 0 ..< Self.maximumConditionalWriteAttempts {
+            let snapshot = try readSettingsSnapshot()
+            guard snapshot.settings["statusLine"] == nil else {
+                return .existingStatusLine
+            }
+
+            var settings = snapshot.settings
+            settings["statusLine"] = ["command": command]
+            guard try writeSettings(settings, onlyIfUnchangedFrom: snapshot) else {
+                continue
+            }
+
+            try writeInstallRecord(InstallRecord(settingsURL: settingsURL.path, command: command))
+            return .installed
         }
 
-        let command = shellQuoted(relayURL.path)
-        settings["statusLine"] = ["command": command]
-        try writeSettings(settings)
-        try writeInstallRecord(InstallRecord(settingsURL: settingsURL.path, command: command))
-        return .installed
+        throw ClaudeStatusLineConfiguratorError.settingsChanged
     }
 
     @discardableResult
@@ -53,36 +75,56 @@ public struct ClaudeStatusLineConfigurator {
             return false
         }
 
-        var settings = try readSettings()
-        guard isOwnedStatusLine(settings["statusLine"], command: record.command) else {
-            return false
+        for _ in 0 ..< Self.maximumConditionalWriteAttempts {
+            let snapshot = try readSettingsSnapshot()
+            guard isOwnedStatusLine(snapshot.settings["statusLine"], command: record.command) else {
+                return false
+            }
+
+            var settings = snapshot.settings
+            settings.removeValue(forKey: "statusLine")
+            guard try writeSettings(settings, onlyIfUnchangedFrom: snapshot) else {
+                continue
+            }
+
+            try FileManager.default.removeItem(at: installRecordURL)
+            return true
         }
 
-        settings.removeValue(forKey: "statusLine")
-        try writeSettings(settings)
-        try FileManager.default.removeItem(at: installRecordURL)
-        return true
+        throw ClaudeStatusLineConfiguratorError.settingsChanged
     }
 
-    private func readSettings() throws -> [String: Any] {
+    private static let maximumConditionalWriteAttempts = 3
+
+    private func readSettingsSnapshot() throws -> SettingsSnapshot {
         guard FileManager.default.fileExists(atPath: settingsURL.path) else {
-            return [:]
+            return SettingsSnapshot(data: nil, settings: [:])
         }
 
-        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: settingsURL))
+        let data = try Data(contentsOf: settingsURL)
+        let object = try JSONSerialization.jsonObject(with: data)
         guard let settings = object as? [String: Any] else {
             throw ClaudeStatusLineConfiguratorError.invalidSettings
         }
-        return settings
+        return SettingsSnapshot(data: data, settings: settings)
     }
 
-    private func writeSettings(_ settings: [String: Any]) throws {
+    private func writeSettings(
+        _ settings: [String: Any],
+        onlyIfUnchangedFrom snapshot: SettingsSnapshot
+    ) throws -> Bool {
+        try beforeConditionalWrite?()
+        guard try readSettingsSnapshot().data == snapshot.data else {
+            return false
+        }
+
         let data = try JSONSerialization.data(withJSONObject: settings, options: [.sortedKeys])
         try FileManager.default.createDirectory(
             at: settingsURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
         try data.write(to: settingsURL, options: .atomic)
+        return true
     }
 
     private func writeInstallRecord(_ record: InstallRecord) throws {
@@ -108,6 +150,12 @@ public struct ClaudeStatusLineConfigurator {
 
 public enum ClaudeStatusLineConfiguratorError: Error {
     case invalidSettings
+    case settingsChanged
+}
+
+private struct SettingsSnapshot {
+    let data: Data?
+    let settings: [String: Any]
 }
 
 private struct InstallRecord: Codable {
