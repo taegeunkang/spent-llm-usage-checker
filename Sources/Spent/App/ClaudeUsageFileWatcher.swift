@@ -1,5 +1,8 @@
 import Foundation
+
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 final class ClaudeUsageFileWatcher: @unchecked Sendable {
     private let directoryURL: URL

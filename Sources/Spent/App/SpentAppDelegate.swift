@@ -1,7 +1,10 @@
 import AppKit
 import Darwin
 import Foundation
+
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 @MainActor
 final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
@@ -29,7 +32,9 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if SWIFT_PACKAGE
         applySpentApplicationIcon()
+        #endif
         NSApp.setActivationPolicy(.accessory)
 
         try? FileManager.default.createDirectory(
@@ -67,14 +72,18 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
 
     func showSettingsInDock() {
         NSApp.setActivationPolicy(.regular)
+        #if SWIFT_PACKAGE
         applySpentApplicationIcon()
         applySpentDockTileIcon()
+        #endif
         NSApp.activate(ignoringOtherApps: true)
     }
 
     func returnToMenuBarOnly() {
+        #if SWIFT_PACKAGE
         NSApp.dockTile.contentView = nil
         NSApp.dockTile.display()
+        #endif
         NSApp.setActivationPolicy(.accessory)
     }
 

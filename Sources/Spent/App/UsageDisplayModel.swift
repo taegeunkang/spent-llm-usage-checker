@@ -1,4 +1,6 @@
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 struct UsageDisplayModel {
     let snapshot: UsageSnapshot

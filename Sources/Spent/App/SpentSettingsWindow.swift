@@ -1,5 +1,8 @@
 import SwiftUI
+
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 enum SpentSettingsWindow {
     static let id = "spent-settings"

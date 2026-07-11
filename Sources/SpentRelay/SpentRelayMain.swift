@@ -1,5 +1,8 @@
 import Foundation
+
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 @main
 struct SpentRelay {

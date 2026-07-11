@@ -1,6 +1,9 @@
 import AppKit
 import SwiftUI
+
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 enum SpentBranding {
     static let logoResourceName = "spent_logo"
@@ -10,7 +13,12 @@ enum SpentBranding {
 
 enum ProductImageLoader {
     static func image(named name: String, extension fileExtension: String) -> NSImage? {
-        guard let url = Bundle.module.url(forResource: name, withExtension: fileExtension) else {
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        guard let url = bundle.url(forResource: name, withExtension: fileExtension) else {
             return nil
         }
         return NSImage(contentsOf: url)

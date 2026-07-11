@@ -1,4 +1,6 @@
+#if SWIFT_PACKAGE
 import SpentCore
+#endif
 
 enum MenuBarUsageSettings {
     static let showCodexUsageKey = "showCodexMenuBarUsage"

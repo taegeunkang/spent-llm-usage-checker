@@ -1,0 +1,387 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		201000000000000000000001 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000001 /* Usage.swift */; };
+		201000000000000000000002 /* UsageFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000002 /* UsageFormatting.swift */; };
+		201000000000000000000003 /* CLIResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000003 /* CLIResolver.swift */; };
+		201000000000000000000004 /* ClaudeStatusLineGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000004 /* ClaudeStatusLineGuide.swift */; };
+		201000000000000000000005 /* ClaudeUsageRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000005 /* ClaudeUsageRelay.swift */; };
+		201000000000000000000006 /* CodexAppServerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000006 /* CodexAppServerClient.swift */; };
+		201000000000000000000007 /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000007 /* CommandRunner.swift */; };
+		201000000000000000000008 /* UsageSnapshotFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000008 /* UsageSnapshotFileStore.swift */; };
+		201000000000000000000009 /* UsageCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000009 /* UsageCoordinator.swift */; };
+		202000000000000000000001 /* ClaudeUsageFileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000001 /* ClaudeUsageFileWatcher.swift */; };
+		202000000000000000000002 /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000002 /* LaunchAtLoginService.swift */; };
+		202000000000000000000003 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000003 /* MenuBarContent.swift */; };
+		202000000000000000000004 /* MenuBarUsageDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000004 /* MenuBarUsageDisplay.swift */; };
+		202000000000000000000005 /* SpentAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000006 /* SpentAppDelegate.swift */; };
+		202000000000000000000006 /* SpentSettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000007 /* SpentSettingsWindow.swift */; };
+		202000000000000000000007 /* UsageDisplayModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102000000000000000000008 /* UsageDisplayModel.swift */; };
+		203000000000000000000001 /* SpentNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104000000000000000000001 /* SpentNativeApp.swift */; };
+		204000000000000000000001 /* claude.webp in Resources */ = {isa = PBXBuildFile; fileRef = 105000000000000000000001 /* claude.webp */; };
+		204000000000000000000002 /* claude_menu_template.png in Resources */ = {isa = PBXBuildFile; fileRef = 105000000000000000000002 /* claude_menu_template.png */; };
+		204000000000000000000003 /* gpt.png in Resources */ = {isa = PBXBuildFile; fileRef = 105000000000000000000003 /* gpt.png */; };
+		204000000000000000000004 /* gpt_menu_template.png in Resources */ = {isa = PBXBuildFile; fileRef = 105000000000000000000004 /* gpt_menu_template.png */; };
+		204000000000000000000005 /* spent_logo.png in Resources */ = {isa = PBXBuildFile; fileRef = 105000000000000000000005 /* spent_logo.png */; };
+		204000000000000000000006 /* spent_menu_template.png in Resources */ = {isa = PBXBuildFile; fileRef = 105000000000000000000006 /* spent_menu_template.png */; };
+		204000000000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 104000000000000000000003 /* Assets.xcassets */; };
+		205000000000000000000001 /* Usage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000001 /* Usage.swift */; };
+		205000000000000000000002 /* UsageFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000002 /* UsageFormatting.swift */; };
+		205000000000000000000003 /* CLIResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000003 /* CLIResolver.swift */; };
+		205000000000000000000004 /* ClaudeStatusLineGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000004 /* ClaudeStatusLineGuide.swift */; };
+		205000000000000000000005 /* ClaudeUsageRelay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000005 /* ClaudeUsageRelay.swift */; };
+		205000000000000000000006 /* CodexAppServerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000006 /* CodexAppServerClient.swift */; };
+		205000000000000000000007 /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000007 /* CommandRunner.swift */; };
+		205000000000000000000008 /* UsageSnapshotFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000008 /* UsageSnapshotFileStore.swift */; };
+		205000000000000000000009 /* UsageCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101000000000000000000009 /* UsageCoordinator.swift */; };
+		206000000000000000000001 /* SpentRelayMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103000000000000000000001 /* SpentRelayMain.swift */; };
+		207000000000000000000001 /* SpentRelay in CopyFiles */ = {isa = PBXBuildFile; fileRef = 106000000000000000000002 /* SpentRelay */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		501000000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 100000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 110000000000000000000002;
+			remoteInfo = SpentRelay;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		301000000000000000000004 /* Embed Relay */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				207000000000000000000001 /* SpentRelay in CopyFiles */,
+			);
+			name = "Embed Relay";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		101000000000000000000001 /* Usage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Domain/Usage.swift; sourceTree = "<group>"; };
+		101000000000000000000002 /* UsageFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Domain/UsageFormatting.swift; sourceTree = "<group>"; };
+		101000000000000000000003 /* CLIResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Infrastructure/CLIResolver.swift; sourceTree = "<group>"; };
+		101000000000000000000004 /* ClaudeStatusLineGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Infrastructure/ClaudeStatusLineGuide.swift; sourceTree = "<group>"; };
+		101000000000000000000005 /* ClaudeUsageRelay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Infrastructure/ClaudeUsageRelay.swift; sourceTree = "<group>"; };
+		101000000000000000000006 /* CodexAppServerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Infrastructure/CodexAppServerClient.swift; sourceTree = "<group>"; };
+		101000000000000000000007 /* CommandRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Infrastructure/CommandRunner.swift; sourceTree = "<group>"; };
+		101000000000000000000008 /* UsageSnapshotFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Infrastructure/UsageSnapshotFileStore.swift; sourceTree = "<group>"; };
+		101000000000000000000009 /* UsageCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = State/UsageCoordinator.swift; sourceTree = "<group>"; };
+		102000000000000000000001 /* ClaudeUsageFileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClaudeUsageFileWatcher.swift; sourceTree = "<group>"; };
+		102000000000000000000002 /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
+		102000000000000000000003 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
+		102000000000000000000004 /* MenuBarUsageDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarUsageDisplay.swift; sourceTree = "<group>"; };
+		102000000000000000000005 /* SpentApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpentApp.swift; sourceTree = "<group>"; };
+		102000000000000000000006 /* SpentAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpentAppDelegate.swift; sourceTree = "<group>"; };
+		102000000000000000000007 /* SpentSettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpentSettingsWindow.swift; sourceTree = "<group>"; };
+		102000000000000000000008 /* UsageDisplayModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageDisplayModel.swift; sourceTree = "<group>"; };
+		103000000000000000000001 /* SpentRelayMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpentRelayMain.swift; sourceTree = "<group>"; };
+		104000000000000000000001 /* SpentNativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpentNativeApp.swift; sourceTree = "<group>"; };
+		104000000000000000000002 /* SpentApp-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "SpentApp-Info.plist"; sourceTree = "<group>"; };
+		104000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		105000000000000000000001 /* claude.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = claude.webp; sourceTree = "<group>"; };
+		105000000000000000000002 /* claude_menu_template.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = claude_menu_template.png; sourceTree = "<group>"; };
+		105000000000000000000003 /* gpt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = gpt.png; sourceTree = "<group>"; };
+		105000000000000000000004 /* gpt_menu_template.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = gpt_menu_template.png; sourceTree = "<group>"; };
+		105000000000000000000005 /* spent_logo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = spent_logo.png; sourceTree = "<group>"; };
+		105000000000000000000006 /* spent_menu_template.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = spent_menu_template.png; sourceTree = "<group>"; };
+		106000000000000000000001 /* Spent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Spent.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		106000000000000000000002 /* SpentRelay */ = {isa = PBXFileReference; explicitFileType = compiled.mach-o.executable; includeInIndex = 0; path = SpentRelay; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		301000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		302000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		100000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				100000000000000000000002 /* Sources */,
+				100000000000000000000006 /* Native */,
+				100000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		100000000000000000000002 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				100000000000000000000003 /* SpentCore */,
+				100000000000000000000004 /* Spent App */,
+				100000000000000000000007 /* SpentRelay */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		100000000000000000000003 /* SpentCore */ = {
+			isa = PBXGroup;
+			children = (
+				101000000000000000000001 /* Usage.swift */,
+				101000000000000000000002 /* UsageFormatting.swift */,
+				101000000000000000000003 /* CLIResolver.swift */,
+				101000000000000000000004 /* ClaudeStatusLineGuide.swift */,
+				101000000000000000000005 /* ClaudeUsageRelay.swift */,
+				101000000000000000000006 /* CodexAppServerClient.swift */,
+				101000000000000000000007 /* CommandRunner.swift */,
+				101000000000000000000008 /* UsageSnapshotFileStore.swift */,
+				101000000000000000000009 /* UsageCoordinator.swift */,
+			);
+			path = SpentCore;
+			sourceTree = "<group>";
+		};
+		100000000000000000000004 /* Spent App */ = {
+			isa = PBXGroup;
+			children = (
+				102000000000000000000001 /* ClaudeUsageFileWatcher.swift */,
+				102000000000000000000002 /* LaunchAtLoginService.swift */,
+				102000000000000000000003 /* MenuBarContent.swift */,
+				102000000000000000000004 /* MenuBarUsageDisplay.swift */,
+				102000000000000000000005 /* SpentApp.swift */,
+				102000000000000000000006 /* SpentAppDelegate.swift */,
+				102000000000000000000007 /* SpentSettingsWindow.swift */,
+				102000000000000000000008 /* UsageDisplayModel.swift */,
+				100000000000000000000008 /* Resources */,
+			);
+			path = "Spent/App";
+			sourceTree = "<group>";
+		};
+		100000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				106000000000000000000001 /* Spent.app */,
+				106000000000000000000002 /* SpentRelay */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		100000000000000000000006 /* Native */ = {
+			isa = PBXGroup;
+			children = (
+				104000000000000000000001 /* SpentNativeApp.swift */,
+				104000000000000000000002 /* SpentApp-Info.plist */,
+				104000000000000000000003 /* Assets.xcassets */,
+			);
+			path = Native;
+			sourceTree = "<group>";
+		};
+		100000000000000000000007 /* SpentRelay */ = {
+			isa = PBXGroup;
+			children = (
+				103000000000000000000001 /* SpentRelayMain.swift */,
+			);
+			path = "SpentRelay";
+			sourceTree = "<group>";
+		};
+		100000000000000000000008 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				105000000000000000000001 /* claude.webp */,
+				105000000000000000000002 /* claude_menu_template.png */,
+				105000000000000000000003 /* gpt.png */,
+				105000000000000000000004 /* gpt_menu_template.png */,
+				105000000000000000000005 /* spent_logo.png */,
+				105000000000000000000006 /* spent_menu_template.png */,
+			);
+			path = "../Resources";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		110000000000000000000001 /* Spent */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 600000000000000000000002 /* Build configuration list for PBXNativeTarget "Spent" */;
+			buildPhases = (
+				301000000000000000000001 /* Sources */,
+				301000000000000000000002 /* Frameworks */,
+				301000000000000000000003 /* Resources */,
+				301000000000000000000004 /* Embed Relay */,
+			);
+			buildRules = ();
+			dependencies = (
+				500000000000000000000001 /* PBXTargetDependency */,
+			);
+			name = Spent;
+			productName = Spent;
+			productReference = 106000000000000000000001 /* Spent.app */;
+			productType = "com.apple.product-type.application";
+		};
+		110000000000000000000002 /* SpentRelay */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 600000000000000000000003 /* Build configuration list for PBXNativeTarget "SpentRelay" */;
+			buildPhases = (
+				302000000000000000000001 /* Sources */,
+				302000000000000000000002 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = SpentRelay;
+			productName = SpentRelay;
+			productReference = 106000000000000000000002 /* SpentRelay */;
+			productType = "com.apple.product-type.tool";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		100000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2640;
+				LastUpgradeCheck = 2640;
+				TargetAttributes = {
+					110000000000000000000001 = { CreatedOnToolsVersion = 26.4; };
+					110000000000000000000002 = { CreatedOnToolsVersion = 26.4; };
+				};
+			};
+			buildConfigurationList = 600000000000000000000001 /* Build configuration list for PBXProject "Spent" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, ko,);
+			mainGroup = 100000000000000000000001;
+			productRefGroup = 100000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				110000000000000000000001 /* Spent */,
+				110000000000000000000002 /* SpentRelay */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		301000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				204000000000000000000001 /* claude.webp in Resources */,
+				204000000000000000000002 /* claude_menu_template.png in Resources */,
+				204000000000000000000003 /* gpt.png in Resources */,
+				204000000000000000000004 /* gpt_menu_template.png in Resources */,
+				204000000000000000000005 /* spent_logo.png in Resources */,
+				204000000000000000000006 /* spent_menu_template.png in Resources */,
+				204000000000000000000007 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		301000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				201000000000000000000001 /* Usage.swift in Sources */,
+				201000000000000000000002 /* UsageFormatting.swift in Sources */,
+				201000000000000000000003 /* CLIResolver.swift in Sources */,
+				201000000000000000000004 /* ClaudeStatusLineGuide.swift in Sources */,
+				201000000000000000000005 /* ClaudeUsageRelay.swift in Sources */,
+				201000000000000000000006 /* CodexAppServerClient.swift in Sources */,
+				201000000000000000000007 /* CommandRunner.swift in Sources */,
+				201000000000000000000008 /* UsageSnapshotFileStore.swift in Sources */,
+				201000000000000000000009 /* UsageCoordinator.swift in Sources */,
+				202000000000000000000001 /* ClaudeUsageFileWatcher.swift in Sources */,
+				202000000000000000000002 /* LaunchAtLoginService.swift in Sources */,
+				202000000000000000000003 /* MenuBarContent.swift in Sources */,
+				202000000000000000000004 /* MenuBarUsageDisplay.swift in Sources */,
+				202000000000000000000005 /* SpentAppDelegate.swift in Sources */,
+				202000000000000000000006 /* SpentSettingsWindow.swift in Sources */,
+				202000000000000000000007 /* UsageDisplayModel.swift in Sources */,
+				203000000000000000000001 /* SpentNativeApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		302000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				205000000000000000000001 /* Usage.swift in Sources */,
+				205000000000000000000002 /* UsageFormatting.swift in Sources */,
+				205000000000000000000003 /* CLIResolver.swift in Sources */,
+				205000000000000000000004 /* ClaudeStatusLineGuide.swift in Sources */,
+				205000000000000000000005 /* ClaudeUsageRelay.swift in Sources */,
+				205000000000000000000006 /* CodexAppServerClient.swift in Sources */,
+				205000000000000000000007 /* CommandRunner.swift in Sources */,
+				205000000000000000000008 /* UsageSnapshotFileStore.swift in Sources */,
+				205000000000000000000009 /* UsageCoordinator.swift in Sources */,
+				206000000000000000000001 /* SpentRelayMain.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		500000000000000000000001 /* PBXTargetDependency */ = {isa = PBXTargetDependency; targetProxy = 501000000000000000000001 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		700000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Debug; };
+		700000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Release; };
+		700000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGNING_ALLOWED = NO;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = "Native/SpentApp-Info.plist";
+			LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+			MACOSX_DEPLOYMENT_TARGET = 14.0;
+			MARKETING_VERSION = 1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.spent.app;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_STRICT_CONCURRENCY = complete;
+			SWIFT_VERSION = 6.0;
+		}; name = Debug; };
+		700000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			CODE_SIGNING_ALLOWED = NO;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = NO;
+			INFOPLIST_FILE = "Native/SpentApp-Info.plist";
+			LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
+			MACOSX_DEPLOYMENT_TARGET = 14.0;
+			MARKETING_VERSION = 1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.spent.app;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_COMPILATION_MODE = wholemodule;
+			SWIFT_STRICT_CONCURRENCY = complete;
+			SWIFT_VERSION = 6.0;
+		}; name = Release; };
+		700000000000000000000005 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGNING_ALLOWED = NO;
+			MACOSX_DEPLOYMENT_TARGET = 14.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.spent.relay;
+			PRODUCT_NAME = SpentRelay;
+			SWIFT_STRICT_CONCURRENCY = complete;
+			SWIFT_VERSION = 6.0;
+		}; name = Debug; };
+		700000000000000000000006 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGNING_ALLOWED = NO;
+			MACOSX_DEPLOYMENT_TARGET = 14.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.spent.relay;
+			PRODUCT_NAME = SpentRelay;
+			SWIFT_COMPILATION_MODE = wholemodule;
+			SWIFT_STRICT_CONCURRENCY = complete;
+			SWIFT_VERSION = 6.0;
+		}; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		600000000000000000000001 /* Build configuration list for PBXProject "Spent" */ = {isa = XCConfigurationList; buildConfigurations = (700000000000000000000001 /* Debug */, 700000000000000000000002 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		600000000000000000000002 /* Build configuration list for PBXNativeTarget "Spent" */ = {isa = XCConfigurationList; buildConfigurations = (700000000000000000000003 /* Debug */, 700000000000000000000004 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		600000000000000000000003 /* Build configuration list for PBXNativeTarget "SpentRelay" */ = {isa = XCConfigurationList; buildConfigurations = (700000000000000000000005 /* Debug */, 700000000000000000000006 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = 100000000000000000000000 /* Project object */;
+}
