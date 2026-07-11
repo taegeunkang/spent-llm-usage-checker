@@ -3,6 +3,8 @@ import SpentCore
 
 enum SpentSettingsWindow {
     static let id = "spent-settings"
+    static let width: CGFloat = 400
+    static let height: CGFloat = 420
 }
 
 struct SpentSettingsWindowContent: View {
@@ -43,7 +45,7 @@ struct SpentSettingsWindowContent: View {
             }
         }
         .padding()
-        .frame(width: 340)
+        .frame(minWidth: SpentSettingsWindow.width, minHeight: SpentSettingsWindow.height)
     }
 
     private func snapshot(for product: ProductID) -> UsageSnapshot {

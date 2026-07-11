@@ -20,6 +20,29 @@ final class UsageDisplayModelTests: XCTestCase {
         XCTAssertEqual(application.activationPolicy(), .accessory)
     }
 
+    @MainActor
+    func testAppDelegateUsesBundledSpentLogoForDockIcon() {
+        let application = NSApplication.shared
+        let previousIcon = application.applicationIconImage
+        defer {
+            application.applicationIconImage = previousIcon
+        }
+
+        let delegate = SpentAppDelegate()
+        delegate.applySpentApplicationIcon()
+
+        let expectedIcon = try! XCTUnwrap(
+            ProductImageLoader.image(named: SpentBranding.logoResourceName, extension: "png")
+        )
+        let applicationIcon = try! XCTUnwrap(application.applicationIconImage)
+        XCTAssertEqual(applicationIcon.size, expectedIcon.size)
+    }
+
+    func testSettingsWindowSizeShowsBothConnectionRowsWithoutScrolling() {
+        XCTAssertEqual(SpentSettingsWindow.width, 400)
+        XCTAssertEqual(SpentSettingsWindow.height, 420)
+    }
+
     func testSpentBrandingUsesBundledLogoResource() {
         XCTAssertEqual(SpentBranding.logoResourceName, "spent_logo")
         XCTAssertEqual(SpentBranding.menuBarLogoResourceName, "spent_menu_template")

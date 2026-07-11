@@ -29,6 +29,7 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        applySpentApplicationIcon()
         NSApp.setActivationPolicy(.accessory)
 
         try? FileManager.default.createDirectory(
@@ -71,6 +72,16 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
 
     func returnToMenuBarOnly() {
         NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applySpentApplicationIcon() {
+        guard let icon = ProductImageLoader.image(
+            named: SpentBranding.logoResourceName,
+            extension: "png"
+        ) else {
+            return
+        }
+        NSApp.applicationIconImage = icon
     }
 
     private func installRelayIfAvailable() -> URL? {

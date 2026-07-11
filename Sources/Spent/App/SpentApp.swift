@@ -28,7 +28,10 @@ struct SpentApp: App {
                     appDelegate.returnToMenuBarOnly()
                 }
         }
-        .defaultSize(width: 340, height: 300)
+        .defaultSize(
+            width: SpentSettingsWindow.width,
+            height: SpentSettingsWindow.height
+        )
         .windowResizability(.contentSize)
     }
 }
