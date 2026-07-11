@@ -34,6 +34,14 @@ final class UsageDisplayModelTests: XCTestCase {
         XCTAssertTrue(model.isVisibleInMenu)
     }
 
+    func testCodexWithoutReportedUsageIsNotVisible() {
+        let model = UsageDisplayModel(
+            snapshot: UsageSnapshot(product: .codex, state: .unsupported)
+        )
+
+        XCTAssertFalse(model.isVisibleInMenu)
+    }
+
     func testStaleClaudeOmitsOldPercentage() {
         let model = UsageDisplayModel(
             snapshot: UsageSnapshot(

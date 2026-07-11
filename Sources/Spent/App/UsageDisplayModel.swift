@@ -39,9 +39,6 @@ struct UsageDisplayModel {
     }
 
     var isVisibleInMenu: Bool {
-        guard snapshot.product == .claude else {
-            return true
-        }
         return !snapshot.windows.isEmpty && (snapshot.state == .ready || snapshot.state == .stale)
     }
 

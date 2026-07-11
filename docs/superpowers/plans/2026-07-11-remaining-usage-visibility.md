@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Show provider-reported remaining allowance for Codex and Claude, and hide Claude until a valid Claude subscription snapshot is available.
+**Goal:** Show provider-reported remaining allowance for Codex and Claude, and hide either provider until a valid usage snapshot is available.
 
-**Architecture:** Keep `UsageWindow.usedPercent` as the provider-normalized input; the formatter derives a display-only remaining percentage as `100 - usedPercent`. The SwiftUI menu and popover render Codex whenever it is detected, while Claude is rendered only when its snapshot has valid usage windows (`ready` or `stale`). This avoids reading credentials or treating CLI installation as a paid-subscription signal.
+**Architecture:** Keep `UsageWindow.usedPercent` as the provider-normalized input; the formatter derives a display-only remaining percentage as `100 - usedPercent`. The SwiftUI menu and popover render a provider only when its snapshot has valid usage windows (`ready` or `stale`). This avoids reading credentials or treating CLI installation as a paid-subscription signal.
 
 **Tech Stack:** Swift 6, SwiftUI, XCTest, Swift Package Manager; macOS 14+.
 
@@ -13,7 +13,7 @@
 - Keep the user-facing product names `Codex` and `Claude`.
 - Never read, persist, or transmit account credentials, tokens, prompts, code, or raw Claude status-line JSON.
 - Use only provider-reported percentage values; remaining allowance is the direct complement of a reported used percentage, not an estimated quota.
-- Do not show a Claude section merely because the `claude` CLI is installed.
+- Do not show a provider section merely because its CLI is installed.
 
 ---
 
@@ -62,25 +62,24 @@ Run: `swift test --filter UsageFormattingTests`
 
 Expected: PASS.
 
-### Task 2: Render Claude only after an eligible snapshot exists
+### Task 2: Render providers only after an eligible snapshot exists
 
 **Files:**
 - Modify: `Tests/SpentTests/UsageDisplayModelTests.swift`
 - Modify: `Sources/Spent/App/MenuBarContent.swift`
 
 **Interfaces:**
-- `MenuBarContent` renders Claude only when its snapshot has non-empty reported windows and is `ready` or `stale`.
-- Codex rendering remains unchanged for available/error states.
+- `MenuBarContent` renders a provider only when its snapshot has non-empty reported windows and is `ready` or `stale`.
 
 - [x] **Step 1: Write failing display tests**
 
 ```swift
-func testUnlinkedClaudeSnapshotIsNotVisible() {
+func testProviderWithoutUsageSnapshotIsNotVisible() {
     let snapshot = UsageSnapshot(product: .claude, state: .awaitingFirstResponse)
     XCTAssertFalse(UsageDisplayModel(snapshot: snapshot).isVisibleInMenu)
 }
 
-func testReportedClaudeSnapshotIsVisible() {
+func testReportedProviderSnapshotIsVisible() {
     let snapshot = UsageSnapshot(
         product: .claude,
         windows: [UsageWindow(durationMinutes: 300, usedPercent: 7, resetsAt: nil)],
@@ -106,7 +105,7 @@ var isVisibleInMenu: Bool {
 }
 ```
 
-Filter the `ForEach(ProductID.allCases)` collections in both the popover and menu-bar label using this property.
+Filter the `ForEach(ProductID.allCases)` collections in both the popover and menu-bar label using this property for both products.
 
 - [x] **Step 4: Verify pass**
 
