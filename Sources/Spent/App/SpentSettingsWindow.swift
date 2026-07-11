@@ -1,0 +1,72 @@
+import SwiftUI
+import SpentCore
+
+enum SpentSettingsWindow {
+    static let id = "spent-settings"
+}
+
+struct SpentSettingsWindowContent: View {
+    @ObservedObject var coordinator: UsageCoordinator
+    @AppStorage(MenuBarUsageSettings.showCodexUsageKey) private var showCodexUsage = false
+    @AppStorage(MenuBarUsageSettings.showClaudeUsageKey) private var showClaudeUsage = false
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("설정")
+                .font(.headline)
+
+            Form {
+                Section("메뉴 바에 사용량 표시") {
+                    Toggle("Codex", isOn: $showCodexUsage)
+                    Toggle("Claude", isOn: $showClaudeUsage)
+                }
+
+                Section("연동 상태") {
+                    ConnectionStatusRow(
+                        product: .codex,
+                        snapshot: snapshot(for: .codex)
+                    )
+                    ConnectionStatusRow(
+                        product: .claude,
+                        snapshot: snapshot(for: .claude)
+                    )
+                }
+            }
+            .formStyle(.grouped)
+
+            HStack {
+                Spacer()
+                Button("닫기") {
+                    dismiss()
+                }
+            }
+        }
+        .padding()
+        .frame(width: 340)
+    }
+
+    private func snapshot(for product: ProductID) -> UsageSnapshot {
+        coordinator.snapshots[product] ?? UsageSnapshot(
+            product: product,
+            state: product == .claude ? .awaitingFirstResponse : .missingCLI
+        )
+    }
+}
+
+private struct ConnectionStatusRow: View {
+    let product: ProductID
+    let snapshot: UsageSnapshot
+
+    var body: some View {
+        let connected = MenuBarUsageDisplay.isConnected(snapshot)
+        HStack {
+            Text(product == .codex ? "Codex" : "Claude")
+            Spacer()
+            Image(systemName: connected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(connected ? .green : .secondary)
+            Text(connected ? "연동됨" : "연동 안 됨")
+                .foregroundStyle(.secondary)
+        }
+    }
+}

@@ -1,8 +1,25 @@
+import AppKit
 import XCTest
 @testable import Spent
 @testable import SpentCore
 
 final class UsageDisplayModelTests: XCTestCase {
+    @MainActor
+    func testSettingsWindowTemporarilyUsesRegularActivationPolicy() {
+        let application = NSApplication.shared
+        let initialPolicy = application.activationPolicy()
+        defer {
+            application.setActivationPolicy(initialPolicy)
+        }
+
+        let delegate = SpentAppDelegate()
+        delegate.showSettingsInDock()
+        XCTAssertEqual(application.activationPolicy(), .regular)
+
+        delegate.returnToMenuBarOnly()
+        XCTAssertEqual(application.activationPolicy(), .accessory)
+    }
+
     func testSpentBrandingUsesBundledLogoResource() {
         XCTAssertEqual(SpentBranding.logoResourceName, "spent_logo")
         XCTAssertEqual(SpentBranding.menuBarLogoResourceName, "spent_menu_template")

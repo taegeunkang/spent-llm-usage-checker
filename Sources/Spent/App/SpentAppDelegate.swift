@@ -64,6 +64,15 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
         coordinator.stop()
     }
 
+    func showSettingsInDock() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func returnToMenuBarOnly() {
+        NSApp.setActivationPolicy(.accessory)
+    }
+
     private func installRelayIfAvailable() -> URL? {
         let destination = FileManager.default.homeDirectoryForCurrentUser
             .appending(path: "Library/Application Support/Spent/bin", directoryHint: .isDirectory)
