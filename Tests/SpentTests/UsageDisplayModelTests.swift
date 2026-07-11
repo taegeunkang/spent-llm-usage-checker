@@ -57,4 +57,12 @@ final class UsageDisplayModelTests: XCTestCase {
             "Keep your existing Claude status line. Update it yourself to also run '/tmp/SpentRelay' with the same status-line JSON input in /tmp/settings.json."
         )
     }
+
+    func testExistingClaudeStatusLineUsesRequiredSafetyCopy() {
+        let model = UsageDisplayModel(
+            snapshot: UsageSnapshot(product: .claude, state: .existingStatusLine)
+        )
+
+        XCTAssertEqual(model.statusText, "기존 Claude status line 사용 중 — 연동 안 함")
+    }
 }

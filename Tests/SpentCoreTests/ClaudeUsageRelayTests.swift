@@ -4,7 +4,7 @@ import XCTest
 @testable import SpentCore
 
 final class ClaudeUsageRelayTests: XCTestCase {
-    func testRelayWritesOnlyLimitsAndObservedAt() throws {
+    func testRelayWritesProductLimitsAndObservedAtWithoutInputMetadata() throws {
         let store = UsageSnapshotFileStore(url: temporaryURL())
         let input = #"{"cwd":"/secret/project","transcript_path":"/secret/chat","rate_limits":{"five_hour":{"used_percentage":22,"resets_at":1784000000},"seven_day":{"used_percentage":47,"resets_at":1784100000}}}"#.data(using: .utf8)!
 
@@ -16,7 +16,8 @@ final class ClaudeUsageRelayTests: XCTestCase {
         XCTAssertEqual(try store.loadClaudeSnapshot()?.windows.map(\.durationMinutes), [300, 10_080])
         XCTAssertEqual(try store.loadClaudeSnapshot()?.observedAt, Date(timeIntervalSince1970: 1_700_000_000))
         let stored = try JSONSerialization.jsonObject(with: Data(contentsOf: store.url)) as? [String: Any]
-        XCTAssertEqual(stored.map { Set($0.keys) }, ["observedAt", "windows"])
+        XCTAssertEqual(stored?["product"] as? String, "claude")
+        XCTAssertEqual(stored.map { Set($0.keys) }, ["observedAt", "product", "windows"])
     }
 
     func testRelayRoundsPercentagesAwayFromZeroAndSetsPrivatePermissions() throws {

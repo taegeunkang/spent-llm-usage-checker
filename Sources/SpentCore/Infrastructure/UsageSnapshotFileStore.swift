@@ -36,6 +36,7 @@ public struct UsageSnapshotFileStore: Sendable {
 
     func saveClaudeSnapshot(observedAt: Date, windows: [StoredClaudeWindow]) throws {
         let stored = StoredClaudeSnapshot(
+            product: .claude,
             observedAt: observedAt.timeIntervalSince1970,
             windows: windows
         )
@@ -92,6 +93,7 @@ struct StoredClaudeWindow: Codable, Equatable, Sendable {
 }
 
 private struct StoredClaudeSnapshot: Codable {
+    let product: ProductID
     let observedAt: TimeInterval
     let windows: [StoredClaudeWindow]
 }

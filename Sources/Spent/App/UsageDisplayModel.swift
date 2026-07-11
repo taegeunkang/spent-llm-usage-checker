@@ -40,7 +40,7 @@ struct UsageDisplayModel {
         case .awaitingFirstResponse:
             "Claude에서 첫 요청 후 표시"
         case .existingStatusLine:
-            "기존 status line 유지 — 안내에 따라 relay 추가"
+            "기존 Claude status line 사용 중 — 연동 안 함"
         case .unsupported:
             "이 계정 유형의 제한 정보 없음"
         case .invalidResponse:
