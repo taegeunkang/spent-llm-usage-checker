@@ -6,9 +6,9 @@ struct UsageDisplayModel {
     var iconResourceName: String {
         switch snapshot.product {
         case .codex:
-            "codex-mark"
+            "gpt"
         case .claude:
-            "claude-mark"
+            "claude"
         }
     }
 

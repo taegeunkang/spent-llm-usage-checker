@@ -62,3 +62,20 @@ the expected black Codex mark and Claude mark without the removed green field.
 `UsageCoordinator` now explicitly conforms to `ObservableObject`; this is the
 minimal interface change that lets SwiftUI observe its existing `@Published`
 snapshots. No provider files or processes are accessed from the UI.
+
+## Asset-decision supersession
+
+The user superseded the normalized-PDF decision after the initial commit. The
+resource files are now direct, byte-for-byte copies of the renamed authorized
+originals, with no crop, recolor, background removal, or conversion:
+
+- `/Users/mars/Documents/checker/gpt.png` → `Sources/Spent/Resources/gpt.png`
+  (`08bf1514789a1731d5345f51b68e7fcb3d56716d57fe1c4fc195732f7352e098`)
+- `/Users/mars/Documents/checker/claude.webp` →
+  `Sources/Spent/Resources/claude.webp`
+  (`c819e3bebe7d580eb437d84c7fbf14e6612678b9b8bc37b3aed04649597e7912`)
+
+`UsageDisplayModelTests` was updated first to require the direct resource names
+and failed against the previous names, then passed after the model was updated.
+The former processed PDFs were removed. SwiftUI applies only resizable display
+sizing to these original assets.

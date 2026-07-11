@@ -16,7 +16,7 @@ final class UsageDisplayModelTests: XCTestCase {
 
         let model = UsageDisplayModel(snapshot: snapshot)
 
-        XCTAssertEqual(model.iconResourceName, "codex-mark")
+        XCTAssertEqual(model.iconResourceName, "gpt")
         XCTAssertEqual(model.accessibilityLabel, "Codex 사용량")
         XCTAssertEqual(model.compactText, "5h 38% · 7d 61%")
     }
@@ -32,5 +32,6 @@ final class UsageDisplayModelTests: XCTestCase {
         )
 
         XCTAssertEqual(model.compactText, "갱신 필요")
+        XCTAssertEqual(model.iconResourceName, "claude")
     }
 }
