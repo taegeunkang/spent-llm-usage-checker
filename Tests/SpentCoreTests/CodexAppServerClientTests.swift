@@ -5,8 +5,8 @@ import XCTest
 final class CodexAppServerClientTests: XCTestCase {
     func testCodexProviderMapsPrimaryAndSecondaryWindows() async {
         let transport = FakeCodexTransport(responses: [
-            #"{"id":1,"result":{"userAgent":"codex"}}"#,
-            #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":38,"resetsAt":1784000000,"windowDurationMins":300},"secondary":{"usedPercent":61,"resetsAt":1784100000,"windowDurationMins":10080}}}}"#
+            #"{"jsonrpc":"2.0","id":1,"result":{"userAgent":"codex"}}"#,
+            #"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":38,"resetsAt":1784000000,"windowDurationMins":300},"secondary":{"usedPercent":61,"resetsAt":1784100000,"windowDurationMins":10080}}}}"#
         ])
 
         let snapshot = await CodexUsageProvider(
@@ -28,8 +28,8 @@ final class CodexAppServerClientTests: XCTestCase {
 
     func testCodexProviderRejectsInvalidPercentage() async {
         let client = CodexAppServerClient(transport: FakeCodexTransport(responses: [
-            #"{"id":1,"result":{}}"#,
-            #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":101}}}}"#
+            #"{"jsonrpc":"2.0","id":1,"result":{}}"#,
+            #"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":101}}}}"#
         ]))
 
         let snapshot = await CodexUsageProvider(cli: fixtureCLI(), client: client).refresh()
@@ -41,8 +41,8 @@ final class CodexAppServerClientTests: XCTestCase {
 
     func testClientSendsInitializeThenRateLimitRequestWithRequiredParameters() async throws {
         let transport = FakeCodexTransport(responses: [
-            #"{"id":1,"result":{}}"#,
-            #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":0}}}}"#
+            #"{"jsonrpc":"2.0","id":1,"result":{}}"#,
+            #"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":0}}}}"#
         ])
 
         _ = try await CodexAppServerClient(transport: transport).readRateLimits()
@@ -59,8 +59,8 @@ final class CodexAppServerClientTests: XCTestCase {
 
     func testCodexProviderRejectsMissingRateLimits() async {
         let client = CodexAppServerClient(transport: FakeCodexTransport(responses: [
-            #"{"id":1,"result":{}}"#,
-            #"{"id":2,"result":{}}"#
+            #"{"jsonrpc":"2.0","id":1,"result":{}}"#,
+            #"{"jsonrpc":"2.0","id":2,"result":{}}"#
         ]))
 
         let snapshot = await CodexUsageProvider(cli: fixtureCLI(), client: client).refresh()
@@ -71,14 +71,56 @@ final class CodexAppServerClientTests: XCTestCase {
 
     func testCodexProviderRejectsNonpositiveDurationAndNonintegerReset() async {
         let client = CodexAppServerClient(transport: FakeCodexTransport(responses: [
-            #"{"id":1,"result":{}}"#,
-            #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":38,"windowDurationMins":0},"secondary":{"usedPercent":61,"resetsAt":1784100000.5}}}}"#
+            #"{"jsonrpc":"2.0","id":1,"result":{}}"#,
+            #"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":38,"windowDurationMins":0},"secondary":{"usedPercent":61,"resetsAt":1784100000.5}}}}"#
         ]))
 
         let snapshot = await CodexUsageProvider(cli: fixtureCLI(), client: client).refresh()
 
         XCTAssertEqual(snapshot.state, .invalidResponse)
         XCTAssertTrue(snapshot.windows.isEmpty)
+    }
+
+    func testCodexProviderRejectsResponseMissingJSONRPCVersion() async {
+        let client = CodexAppServerClient(transport: FakeCodexTransport(responses: [
+            #"{"id":1,"result":{}}"#,
+            #"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":38}}}}"#
+        ]))
+
+        let snapshot = await CodexUsageProvider(cli: fixtureCLI(), client: client).refresh()
+
+        XCTAssertEqual(snapshot.state, .invalidResponse)
+        XCTAssertTrue(snapshot.windows.isEmpty)
+    }
+
+    func testCodexProviderRejectsResponseWithWrongJSONRPCVersion() async {
+        let client = CodexAppServerClient(transport: FakeCodexTransport(responses: [
+            #"{"jsonrpc":"2.0","id":1,"result":{}}"#,
+            #"{"jsonrpc":"1.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":38}}}}"#
+        ]))
+
+        let snapshot = await CodexUsageProvider(cli: fixtureCLI(), client: client).refresh()
+
+        XCTAssertEqual(snapshot.state, .invalidResponse)
+        XCTAssertTrue(snapshot.windows.isEmpty)
+    }
+
+    func testSubprocessTransportAppliesOneFiveSecondDeadlineToTheEntireExchange() async {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let clock = ControllableCodexClock(now: start)
+        let session = ClockAdvancingCodexSession(clock: clock)
+        let transport = SubprocessCodexTransport(session: session, clock: clock)
+
+        let snapshot = await CodexUsageProvider(
+            cli: fixtureCLI(),
+            client: CodexAppServerClient(transport: transport)
+        ).refresh()
+
+        XCTAssertEqual(snapshot.state, .invalidResponse)
+        XCTAssertTrue(snapshot.windows.isEmpty)
+        XCTAssertEqual(session.requestIDs, [1])
+        XCTAssertEqual(session.deadlines, [start.addingTimeInterval(5)])
+        XCTAssertEqual(session.stopCount, 1)
     }
 
     private func fixtureCLI() -> CLIInstallation {
@@ -107,5 +149,75 @@ private actor FakeCodexTransport: CodexTransport {
     func request(id: Int, method: String, params: Data?) async throws -> Data {
         requests.append(Request(id: id, method: method, params: params))
         return Data(responses.removeFirst().utf8)
+    }
+}
+
+private final class ControllableCodexClock: @unchecked Sendable, CodexAppServerClock {
+    private let lock = NSLock()
+    private var date: Date
+
+    init(now: Date) {
+        date = now
+    }
+
+    func now() -> Date {
+        lock.lock()
+        defer { lock.unlock() }
+        return date
+    }
+
+    func advance(by interval: TimeInterval) {
+        lock.lock()
+        date = date.addingTimeInterval(interval)
+        lock.unlock()
+    }
+}
+
+private final class ClockAdvancingCodexSession: @unchecked Sendable, CodexAppServerSession {
+    private let lock = NSLock()
+    private let clock: ControllableCodexClock
+    private var recordedRequestIDs: [Int] = []
+    private var recordedDeadlines: [Date] = []
+    private var recordedStopCount = 0
+
+    init(clock: ControllableCodexClock) {
+        self.clock = clock
+    }
+
+    var requestIDs: [Int] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recordedRequestIDs
+    }
+
+    var stopCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return recordedStopCount
+    }
+
+    var deadlines: [Date] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recordedDeadlines
+    }
+
+    func request(id: Int, method: String, params: Data?, deadline: Date) throws -> Data {
+        lock.lock()
+        recordedRequestIDs.append(id)
+        recordedDeadlines.append(deadline)
+        lock.unlock()
+
+        if id == 1 {
+            clock.advance(by: 5)
+            return Data(#"{"jsonrpc":"2.0","id":1,"result":{}}"#.utf8)
+        }
+        return Data(#"{"jsonrpc":"2.0","id":2,"result":{"rateLimits":{"primary":{"usedPercent":38}}}}"#.utf8)
+    }
+
+    func stop() {
+        lock.lock()
+        recordedStopCount += 1
+        lock.unlock()
     }
 }

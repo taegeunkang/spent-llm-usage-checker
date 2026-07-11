@@ -38,14 +38,14 @@ public struct CodexAppServerClient: Sendable {
 
     private func validateInitializationResponse(_ data: Data) throws {
         let response = try JSONDecoder().decode(JSONRPCResponse<InitializationResult>.self, from: data)
-        guard response.id == 1, response.error == nil, response.result != nil else {
+        guard response.jsonrpc == "2.0", response.id == 1, response.error == nil, response.result != nil else {
             throw CodexProtocolError.invalidResponse
         }
     }
 
     private func decodeRateLimits(_ data: Data) throws -> [UsageWindow] {
         let response = try JSONDecoder().decode(JSONRPCResponse<RateLimitResult>.self, from: data)
-        guard response.id == 2, response.error == nil, let rateLimits = response.result?.rateLimits else {
+        guard response.jsonrpc == "2.0", response.id == 2, response.error == nil, let rateLimits = response.result?.rateLimits else {
             throw CodexProtocolError.invalidResponse
         }
 
@@ -106,20 +106,87 @@ public struct CodexUsageProvider: UsageProviding {
 }
 
 public final class SubprocessCodexTransport: @unchecked Sendable, CodexTransport {
-    private let session: CodexAppServerSession
+    private static let exchangeTimeout: TimeInterval = 5
 
-    public init(cli: CLIInstallation, timeout: TimeInterval = 5) {
-        session = CodexAppServerSession(
-            executableURL: cli.executableURL,
-            timeout: timeout
-        )
+    private let session: any CodexAppServerSession
+    private let clock: any CodexAppServerClock
+    private let exchangeLock = NSLock()
+    private var exchangeDeadline: Date?
+
+    public init(cli: CLIInstallation) {
+        session = ProcessCodexAppServerSession(executableURL: cli.executableURL)
+        clock = SystemCodexAppServerClock()
+    }
+
+    init(session: any CodexAppServerSession, clock: any CodexAppServerClock) {
+        self.session = session
+        self.clock = clock
     }
 
     public func request(id: Int, method: String, params: Data?) async throws -> Data {
         try await Task.detached(priority: .userInitiated) {
-            try self.session.request(id: id, method: method, params: params)
+            try self.requestSynchronously(id: id, method: method, params: params)
         }.value
     }
+
+    private func requestSynchronously(id: Int, method: String, params: Data?) throws -> Data {
+        let deadline = deadlineForCurrentExchange()
+        guard clock.now() < deadline else {
+            finishExchange()
+            throw CodexProtocolError.timedOut
+        }
+
+        do {
+            let response = try session.request(
+                id: id,
+                method: method,
+                params: params,
+                deadline: deadline
+            )
+            if id == 2 {
+                finishExchange()
+            }
+            return response
+        } catch {
+            finishExchange()
+            throw error
+        }
+    }
+
+    private func deadlineForCurrentExchange() -> Date {
+        exchangeLock.lock()
+        defer { exchangeLock.unlock() }
+
+        if let exchangeDeadline {
+            return exchangeDeadline
+        }
+
+        let deadline = clock.now().addingTimeInterval(Self.exchangeTimeout)
+        exchangeDeadline = deadline
+        return deadline
+    }
+
+    private func finishExchange() {
+        exchangeLock.lock()
+        exchangeDeadline = nil
+        exchangeLock.unlock()
+        session.stop()
+    }
+}
+
+protocol CodexAppServerClock: Sendable {
+    func now() -> Date
+}
+
+private struct SystemCodexAppServerClock: CodexAppServerClock {
+    func now() -> Date {
+        .now
+    }
+}
+
+protocol CodexAppServerSession: Sendable {
+    func request(id: Int, method: String, params: Data?, deadline: Date) throws -> Data
+    func stop()
 }
 
 private enum CodexProtocolError: Error {
@@ -128,6 +195,7 @@ private enum CodexProtocolError: Error {
 }
 
 private struct JSONRPCResponse<Result: Decodable>: Decodable {
+    let jsonrpc: String?
     let id: Int
     let result: Result?
     let error: JSONRPCError?
@@ -154,41 +222,32 @@ private struct RateLimitWindow: Decodable {
     let windowDurationMins: Int?
 }
 
-private final class CodexAppServerSession: @unchecked Sendable {
+final class ProcessCodexAppServerSession: @unchecked Sendable, CodexAppServerSession {
     private let executableURL: URL
-    private let timeout: TimeInterval
     private let operationLock = NSLock()
     private let stateLock = NSLock()
     private var process: Process?
     private var input: FileHandle?
     private var output: FileHandle?
+    private var timeoutState: TimeoutState?
+    private var timeoutTimer: DispatchSourceTimer?
 
-    init(executableURL: URL, timeout: TimeInterval) {
+    init(executableURL: URL) {
         self.executableURL = executableURL
-        self.timeout = timeout.isFinite && timeout > 0 ? timeout : 5
     }
 
     deinit {
         stop()
     }
 
-    func request(id: Int, method: String, params: Data?) throws -> Data {
+    func request(id: Int, method: String, params: Data?, deadline: Date) throws -> Data {
         operationLock.lock()
         defer { operationLock.unlock() }
 
         let handles = try startIfNeeded()
+        let timeoutState = try armTimeout(deadline: deadline)
         let requestData = try requestData(id: id, method: method, params: params)
         handles.input.write(requestData)
-
-        let timeoutState = TimeoutState()
-        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
-        timer.schedule(deadline: .now() + timeout)
-        timer.setEventHandler { [weak self] in
-            timeoutState.markTimedOut()
-            self?.stop()
-        }
-        timer.resume()
-        defer { timer.cancel() }
 
         do {
             var buffer = Data()
@@ -209,13 +268,13 @@ private final class CodexAppServerSession: @unchecked Sendable {
                     }
                     guard let responseID = message["id"] as? Int else { continue }
                     guard responseID == id else { continue }
+                    guard message["jsonrpc"] as? String == "2.0" else {
+                        throw CodexProtocolError.invalidResponse
+                    }
                     guard message["error"] == nil, message["result"] != nil else {
                         throw CodexProtocolError.invalidResponse
                     }
 
-                    if method == "account/rateLimits/read" {
-                        stop()
-                    }
                     return line
                 }
             }
@@ -223,6 +282,33 @@ private final class CodexAppServerSession: @unchecked Sendable {
             stop()
             throw error
         }
+    }
+
+    private func armTimeout(deadline: Date) throws -> TimeoutState {
+        let remaining = deadline.timeIntervalSinceNow
+        guard remaining > 0 else {
+            stop()
+            throw CodexProtocolError.timedOut
+        }
+
+        stateLock.lock()
+        defer { stateLock.unlock() }
+
+        if let timeoutState {
+            return timeoutState
+        }
+
+        let timeoutState = TimeoutState()
+        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+        timer.schedule(deadline: .now() + remaining)
+        timer.setEventHandler { [weak self] in
+            timeoutState.markTimedOut()
+            self?.stop()
+        }
+        self.timeoutState = timeoutState
+        timeoutTimer = timer
+        timer.resume()
+        return timeoutState
     }
 
     private func startIfNeeded() throws -> (input: FileHandle, output: FileHandle) {
@@ -268,16 +354,20 @@ private final class CodexAppServerSession: @unchecked Sendable {
         return data
     }
 
-    private func stop() {
+    func stop() {
         stateLock.lock()
         let process = self.process
         let input = self.input
         let output = self.output
+        let timer = timeoutTimer
         self.process = nil
         self.input = nil
         self.output = nil
+        timeoutState = nil
+        timeoutTimer = nil
         stateLock.unlock()
 
+        timer?.cancel()
         input?.closeFile()
         output?.closeFile()
         if process?.isRunning == true {
