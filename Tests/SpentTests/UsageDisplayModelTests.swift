@@ -3,6 +3,10 @@ import XCTest
 @testable import SpentCore
 
 final class UsageDisplayModelTests: XCTestCase {
+    func testSpentBrandingUsesBundledLogoResource() {
+        XCTAssertEqual(SpentBranding.logoResourceName, "spent_logo")
+    }
+
     func testReadyCodexUsesMarkAndBothWindows() {
         let snapshot = UsageSnapshot(
             product: .codex,

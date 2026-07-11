@@ -2,6 +2,10 @@ import AppKit
 import SwiftUI
 import SpentCore
 
+enum SpentBranding {
+    static let logoResourceName = "spent_logo"
+}
+
 struct MenuBarContent: View {
     @ObservedObject var coordinator: UsageCoordinator
     let guide: ClaudeStatusLineGuide?
@@ -23,6 +27,16 @@ struct MenuBarContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(SpentBranding.logoResourceName, bundle: .module)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .accessibilityLabel("Spent")
+                Text("Spent")
+                    .font(.headline)
+            }
+
             ForEach(ProductID.allCases, id: \.self) { product in
                 productSection(for: snapshot(for: product))
             }
