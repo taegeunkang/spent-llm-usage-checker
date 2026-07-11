@@ -20,9 +20,11 @@ public final class UsageCoordinator: ObservableObject {
     private let now: @Sendable () -> Date
     private let codexTTL: TimeInterval
     private let claudeTTL: TimeInterval
+    private let refreshIntervalNanoseconds: UInt64
     private var refreshTask: Task<Void, Never>?
     private var codexRefreshGeneration: UInt64 = 0
     private var scheduledRefreshGeneration: UInt64 = 0
+    private var claudeNoSnapshotState: ProviderState
 
     public init(
         codexProvider: any UsageProviding,
@@ -30,7 +32,8 @@ public final class UsageCoordinator: ObservableObject {
         initialSnapshots: [ProductID: UsageSnapshot] = [:],
         now: @escaping @Sendable () -> Date = Date.init,
         codexTTL: TimeInterval = 60,
-        claudeTTL: TimeInterval = 600
+        claudeTTL: TimeInterval = 600,
+        refreshInterval: TimeInterval = 60
     ) {
         self.codexProvider = codexProvider
         self.claudeSource = claudeSource
@@ -38,6 +41,15 @@ public final class UsageCoordinator: ObservableObject {
         self.now = now
         self.codexTTL = codexTTL
         self.claudeTTL = claudeTTL
+        refreshIntervalNanoseconds = UInt64(max(0, refreshInterval) * 1_000_000_000)
+        claudeNoSnapshotState = initialSnapshots[.claude].flatMap { snapshot in
+            switch snapshot.state {
+            case .missingCLI, .awaitingFirstResponse, .existingStatusLine:
+                snapshot.state
+            default:
+                nil
+            }
+        } ?? .awaitingFirstResponse
     }
 
     public func start() {
@@ -52,7 +64,7 @@ public final class UsageCoordinator: ObservableObject {
 
             while !Task.isCancelled {
                 do {
-                    try await Task.sleep(nanoseconds: 60_000_000_000)
+                    try await Task.sleep(nanoseconds: self?.refreshIntervalNanoseconds ?? 60_000_000_000)
                 } catch {
                     return
                 }
@@ -60,7 +72,7 @@ public final class UsageCoordinator: ObservableObject {
                 guard !Task.isCancelled else {
                     return
                 }
-                await self?.refreshCodex(scheduledRefreshGeneration: generation)
+                await self?.refreshAll(scheduledRefreshGeneration: generation)
             }
         }
     }
@@ -81,6 +93,19 @@ public final class UsageCoordinator: ObservableObject {
 
     public func refreshClaude() async {
         refreshClaude(scheduledRefreshGeneration: nil)
+    }
+
+    public func setClaudeNoSnapshotState(_ state: ProviderState) {
+        precondition(
+            state == .missingCLI || state == .awaitingFirstResponse || state == .existingStatusLine,
+            "Claude no-snapshot state must describe availability or setup"
+        )
+        claudeNoSnapshotState = state
+
+        guard state == .missingCLI || snapshots[.claude]?.state != .ready else {
+            return
+        }
+        snapshots[.claude] = UsageSnapshot(product: .claude, state: state)
     }
 
     private func refreshAll(scheduledRefreshGeneration: UInt64?) async {
@@ -111,9 +136,14 @@ public final class UsageCoordinator: ObservableObject {
             return
         }
 
+        guard claudeNoSnapshotState != .missingCLI else {
+            snapshots[.claude] = UsageSnapshot(product: .claude, state: .missingCLI)
+            return
+        }
+
         do {
             guard let snapshot = try claudeSource.load() else {
-                preserveSetupStateOrAwaitFirstResponse()
+                preserveLastClaudeSnapshotOrNoSnapshotState()
                 return
             }
 
@@ -123,7 +153,7 @@ public final class UsageCoordinator: ObservableObject {
                 ttl: claudeTTL
             )
         } catch {
-            // Keep the last known Claude snapshot until a relay snapshot can be read again.
+            preserveLastClaudeSnapshotOrNoSnapshotState()
         }
     }
 
@@ -131,13 +161,17 @@ public final class UsageCoordinator: ObservableObject {
         generation.map { $0 == scheduledRefreshGeneration } ?? true
     }
 
-    private func preserveSetupStateOrAwaitFirstResponse() {
+    private func preserveLastClaudeSnapshotOrNoSnapshotState() {
         guard let current = snapshots[.claude],
-              current.state == .awaitingFirstResponse || current.state == .existingStatusLine else {
-            snapshots[.claude] = UsageSnapshot(product: .claude, state: .awaitingFirstResponse)
+              current.state == .ready || current.state == .stale else {
+            snapshots[.claude] = UsageSnapshot(product: .claude, state: claudeNoSnapshotState)
             return
         }
-        snapshots[.claude] = current
+        snapshots[.claude] = snapshotByMarkingStaleIfNeeded(
+            current,
+            product: .claude,
+            ttl: claudeTTL
+        )
     }
 
     private func snapshotByMarkingStaleIfNeeded(

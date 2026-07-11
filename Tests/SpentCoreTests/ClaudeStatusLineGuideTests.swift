@@ -15,6 +15,7 @@ final class ClaudeStatusLineGuideTests: XCTestCase {
 
         XCTAssertEqual(guide.settingsURL, settings.url)
         XCTAssertEqual(guide.command, #"'/Users/me/Library/Application Support/Spent/bin/Spent Relay'"'"'s'"#)
+        XCTAssertEqual(guide.detectedState(claudeCLIAvailable: true), .existingStatusLine)
         _ = guide.instruction(for: .existingCustomStatusLine)
 
         XCTAssertEqual(try Data(contentsOf: settings.url), originalBytes)

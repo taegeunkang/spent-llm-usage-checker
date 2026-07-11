@@ -29,6 +29,9 @@ public struct ClaudeUsageRelay {
             mappedWindow(input.rate_limits?.five_hour, durationMinutes: 300),
             mappedWindow(input.rate_limits?.seven_day, durationMinutes: 10_080)
         ].compactMap { $0 }
+        guard !windows.isEmpty else {
+            throw ClaudeUsageRelayError.invalidInput
+        }
         try store.saveClaudeSnapshot(observedAt: now(), windows: windows)
     }
 

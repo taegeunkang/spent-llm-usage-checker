@@ -32,6 +32,33 @@ public struct ClaudeStatusLineGuide: Sendable {
         }
     }
 
+    public func detectedState(claudeCLIAvailable: Bool) -> ProviderState {
+        Self.detectedState(
+            claudeCLIAvailable: claudeCLIAvailable,
+            settingsURL: settingsURL
+        )
+    }
+
+    public static func detectedState(
+        claudeCLIAvailable: Bool,
+        settingsURL: URL = ClaudeStatusLineGuide.defaultSettingsURL
+    ) -> ProviderState {
+        guard claudeCLIAvailable else {
+            return .missingCLI
+        }
+        guard FileManager.default.fileExists(atPath: settingsURL.path) else {
+            return .awaitingFirstResponse
+        }
+        guard let data = try? Data(contentsOf: settingsURL),
+              let settings = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return .existingStatusLine
+        }
+        guard let statusLine = settings["statusLine"] else {
+            return .awaitingFirstResponse
+        }
+        return statusLine is NSNull ? .awaitingFirstResponse : .existingStatusLine
+    }
+
     private static func shellQuoted(_ path: String) -> String {
         "'" + path.replacingOccurrences(of: "'", with: "'\"'\"'") + "'"
     }

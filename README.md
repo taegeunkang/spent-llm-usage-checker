@@ -32,15 +32,17 @@ Spent packages the supplied `gpt.png` and `claude.webp` product marks unchanged.
 
 ## Claude setup and states
 
-If Claude has not produced a status-line response yet, Spent shows `Claude에서
-첫 요청 후 표시`. When you select `Claude 연동하기`, the sheet copies the relay
-command and opens your settings file only after you press its action button.
-You add the command yourself; Spent never writes or updates `settings.json`.
-The UI does not report setup as complete until the relay writes a valid snapshot.
+If Claude Code is not installed, Spent shows `설치되지 않음`. If it is installed
+but has not produced a status-line response yet, Spent shows `Claude에서 첫 요청 후
+표시`. When you select `Claude 연동하기`, the sheet copies the relay command and
+opens your settings file only after you press its action button. You add the
+command yourself; Spent never writes or updates `settings.json`. The UI does not
+report setup as complete until the relay writes a valid, non-empty snapshot.
 
-If you already use a custom status line, retain it and update it yourself to
-invoke the relay with the same status-line JSON input. Spent will show the
-existing-status-line guidance rather than replace your command.
+If you already use a custom status line, Spent detects that setting read-only,
+retains it, and selects existing-status-line guidance. Update it yourself to
+invoke the relay with the same status-line JSON input; Spent never replaces your
+command.
 
 ## Removal
 

@@ -20,7 +20,10 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
         self.codexProvider = codexProvider
         coordinator = UsageCoordinator(
             codexProvider: codexProvider,
-            claudeSource: snapshotStore
+            claudeSource: snapshotStore,
+            initialSnapshots: [
+                .claude: UsageSnapshot(product: .claude, state: .missingCLI)
+            ]
         )
         super.init()
     }
@@ -46,6 +49,11 @@ final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject 
             guard let self else { return }
             let installations = (try? await CLIResolver().resolve()) ?? [:]
             codexProvider.set(installations[.codex])
+            coordinator.setClaudeNoSnapshotState(
+                ClaudeStatusLineGuide.detectedState(
+                    claudeCLIAvailable: installations[.claude] != nil
+                )
+            )
             await coordinator.refreshAll()
             coordinator.start()
         }

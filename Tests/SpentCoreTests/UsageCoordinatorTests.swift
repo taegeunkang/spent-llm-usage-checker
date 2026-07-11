@@ -31,28 +31,35 @@ final class UsageCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshots[.claude]?.state, .ready)
     }
 
-    func testCoordinatorMarksExpiredClaudeSnapshotStale() async {
-        let source = FakeClaudeSnapshotSource(
+    func testPeriodicRefreshMarksClaudeStaleWhenRelaySnapshotStopsArriving() async throws {
+        let source = FirstSnapshotThenNilClaudeSource(
             snapshot: UsageSnapshot(
                 product: .claude,
                 observedAt: Date(timeIntervalSince1970: 0),
                 state: .ready
             )
         )
+        let now = AdvancingDateProvider(dates: [
+            Date(timeIntervalSince1970: 0),
+            Date(timeIntervalSince1970: 601)
+        ])
         let coordinator = UsageCoordinator(
             codexProvider: FakeUsageProvider.missing,
             claudeSource: source,
-            now: { Date(timeIntervalSince1970: 601) },
+            now: now.current,
             codexTTL: 60,
-            claudeTTL: 600
+            claudeTTL: 600,
+            refreshInterval: 0.01
         )
 
-        await coordinator.refreshClaude()
+        coordinator.start()
+        try await Task.sleep(for: .milliseconds(30))
+        coordinator.stop()
 
         XCTAssertEqual(coordinator.snapshots[.claude]?.state, .stale)
     }
 
-    func testCoordinatorKeepsAwaitingFirstResponseWhenRelayHasNoSnapshot() async {
+    func testCoordinatorUsesConfiguredNoSnapshotState() async {
         let coordinator = UsageCoordinator(
             codexProvider: FakeUsageProvider.missing,
             claudeSource: FakeClaudeSnapshotSource(snapshot: nil),
@@ -64,6 +71,11 @@ final class UsageCoordinatorTests: XCTestCase {
         await coordinator.refreshClaude()
 
         XCTAssertEqual(coordinator.snapshots[.claude]?.state, .awaitingFirstResponse)
+
+        coordinator.setClaudeNoSnapshotState(.missingCLI)
+        await coordinator.refreshClaude()
+
+        XCTAssertEqual(coordinator.snapshots[.claude]?.state, .missingCLI)
     }
 
     func testCoordinatorReplacesAwaitingFirstResponseWhenRelaySnapshotArrives() async {
@@ -101,22 +113,24 @@ final class UsageCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.snapshots[.claude]?.state, .existingStatusLine)
     }
 
-    func testCoordinatorPreservesClaudeSnapshotWhenRelayReadFails() async {
+    func testCoordinatorMarksExpiredClaudeSnapshotStaleWhenRelayReadFails() async {
         let readyClaude = UsageSnapshot(
             product: .claude,
-            observedAt: .now,
+            observedAt: Date(timeIntervalSince1970: 0),
             windows: [UsageWindow(durationMinutes: 300, usedPercent: 22, resetsAt: nil)],
             state: .ready
         )
         let coordinator = UsageCoordinator(
             codexProvider: FakeUsageProvider.missing,
             claudeSource: FakeClaudeSnapshotSource(error: SourceError.failed),
-            initialSnapshots: [.claude: readyClaude]
+            initialSnapshots: [.claude: readyClaude],
+            now: { Date(timeIntervalSince1970: 601) },
+            claudeTTL: 600
         )
 
         await coordinator.refreshClaude()
 
-        XCTAssertEqual(coordinator.snapshots[.claude], readyClaude)
+        XCTAssertEqual(coordinator.snapshots[.claude]?.state, .stale)
     }
 
     func testCoordinatorMarksExpiredCodexSnapshotStale() async {
@@ -234,6 +248,40 @@ private struct FakeClaudeSnapshotSource: ClaudeSnapshotReading {
 
 private enum SourceError: Error {
     case failed
+}
+
+private final class FirstSnapshotThenNilClaudeSource: @unchecked Sendable, ClaudeSnapshotReading {
+    private let lock = NSLock()
+    private var snapshot: UsageSnapshot?
+
+    init(snapshot: UsageSnapshot) {
+        self.snapshot = snapshot
+    }
+
+    func load() throws -> UsageSnapshot? {
+        lock.lock()
+        defer { lock.unlock() }
+        defer { snapshot = nil }
+        return snapshot
+    }
+}
+
+private final class AdvancingDateProvider: @unchecked Sendable {
+    private let lock = NSLock()
+    private var dates: [Date]
+
+    init(dates: [Date]) {
+        self.dates = dates
+    }
+
+    func current() -> Date {
+        lock.lock()
+        defer { lock.unlock() }
+        if dates.count > 1 {
+            return dates.removeFirst()
+        }
+        return dates[0]
+    }
 }
 
 private struct DelayedUsageProvider: UsageProviding {

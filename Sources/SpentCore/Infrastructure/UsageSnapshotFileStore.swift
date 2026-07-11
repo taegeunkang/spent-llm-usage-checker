@@ -20,6 +20,9 @@ public struct UsageSnapshotFileStore: Sendable {
         }
 
         let stored = try JSONDecoder().decode(StoredClaudeSnapshot.self, from: Data(contentsOf: url))
+        guard !stored.windows.isEmpty else {
+            return nil
+        }
         return UsageSnapshot(
             product: .claude,
             observedAt: Date(timeIntervalSince1970: stored.observedAt),
