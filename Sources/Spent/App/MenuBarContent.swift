@@ -5,6 +5,7 @@ import SpentCore
 enum SpentBranding {
     static let logoResourceName = "spent_logo"
     static let menuBarLogoResourceName = "spent_menu_template"
+    static let menuBarIconPointSize: CGFloat = 16
 }
 
 enum ProductImageLoader {
@@ -182,7 +183,12 @@ struct MenuBarLabel: View {
         HStack(spacing: 8) {
             BundledImage(name: SpentBranding.menuBarLogoResourceName, fileExtension: "png")
                 .scaledToFit()
-                .frame(width: 18, height: 18)
+                .frame(
+                    width: SpentBranding.menuBarIconPointSize,
+                    height: SpentBranding.menuBarIconPointSize
+                )
+                .clipped()
+                .fixedSize()
                 .accessibilityLabel("Spent")
 
             ForEach(ProductID.allCases, id: \.self) { product in

@@ -6,6 +6,7 @@ final class UsageDisplayModelTests: XCTestCase {
     func testSpentBrandingUsesBundledLogoResource() {
         XCTAssertEqual(SpentBranding.logoResourceName, "spent_logo")
         XCTAssertEqual(SpentBranding.menuBarLogoResourceName, "spent_menu_template")
+        XCTAssertEqual(SpentBranding.menuBarIconPointSize, 16)
     }
 
     func testProductMarksLoadFromBundledImageFiles() {
