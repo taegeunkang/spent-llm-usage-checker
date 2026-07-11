@@ -72,6 +72,12 @@ final class UsageDisplayModelTests: XCTestCase {
         XCTAssertEqual(SpentBranding.menuBarIconPointSize, 16)
     }
 
+    func testLaunchAtLoginSettingsUsesRequestedKoreanCopy() {
+        XCTAssertEqual(LaunchAtLoginPresentation.sectionTitle, "앱 실행")
+        XCTAssertEqual(LaunchAtLoginPresentation.toggleLabel, "로그인 시 자동 실행")
+        XCTAssertNotEqual(LaunchAtLoginPresentation.toggleLabel, "로그인 시 Spent 실행")
+    }
+
     func testProductMarksLoadFromBundledImageFiles() {
         XCTAssertNotNil(ProductImageLoader.image(named: "gpt", extension: "png"))
         XCTAssertNotNil(ProductImageLoader.image(named: "claude", extension: "webp"))
