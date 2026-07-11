@@ -12,9 +12,20 @@ enum SpentSettingsWindow {
 
 struct SpentSettingsWindowContent: View {
     @ObservedObject var coordinator: UsageCoordinator
+    let launchAtLogin: LaunchAtLoginService
     @AppStorage(MenuBarUsageSettings.showCodexUsageKey) private var showCodexUsage = false
     @AppStorage(MenuBarUsageSettings.showClaudeUsageKey) private var showClaudeUsage = false
     @Environment(\.dismiss) private var dismiss
+    @State private var launchAtLoginEnabled: Bool
+
+    init(
+        coordinator: UsageCoordinator,
+        launchAtLogin: LaunchAtLoginService = LaunchAtLoginService()
+    ) {
+        self.coordinator = coordinator
+        self.launchAtLogin = launchAtLogin
+        _launchAtLoginEnabled = State(initialValue: launchAtLogin.isEnabled)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -25,6 +36,18 @@ struct SpentSettingsWindowContent: View {
                 Section("메뉴 바에 사용량 표시") {
                     Toggle("Codex", isOn: $showCodexUsage)
                     Toggle("Claude", isOn: $showClaudeUsage)
+                }
+
+                Section(LaunchAtLoginPresentation.sectionTitle) {
+                    Toggle(
+                        LaunchAtLoginPresentation.toggleLabel,
+                        isOn: Binding(
+                            get: { launchAtLoginEnabled },
+                            set: { enabled in
+                                setLaunchAtLogin(enabled)
+                            }
+                        )
+                    )
                 }
 
                 Section("연동 상태") {
@@ -56,6 +79,15 @@ struct SpentSettingsWindowContent: View {
             product: product,
             state: product == .claude ? .awaitingFirstResponse : .missingCLI
         )
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try launchAtLogin.setEnabled(enabled)
+            launchAtLoginEnabled = launchAtLogin.isEnabled
+        } catch {
+            launchAtLoginEnabled = launchAtLogin.isEnabled
+        }
     }
 }
 

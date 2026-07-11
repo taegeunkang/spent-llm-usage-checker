@@ -9,7 +9,6 @@ import SpentCore
 @MainActor
 final class SpentAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let coordinator: UsageCoordinator
-    let launchAtLogin = LaunchAtLoginService()
     @Published private(set) var guide: ClaudeStatusLineGuide?
 
     private let snapshotStore: UsageSnapshotFileStore

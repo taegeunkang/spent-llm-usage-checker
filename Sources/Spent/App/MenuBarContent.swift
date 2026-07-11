@@ -29,23 +29,18 @@ struct MenuBarContent: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject var coordinator: UsageCoordinator
     let guide: ClaudeStatusLineGuide?
-    let launchAtLogin: LaunchAtLoginService
     let showSettingsInDock: () -> Void
     @State private var showingClaudeSetup = false
     @State private var claudeSetupInstruction: String?
-    @State private var launchAtLoginEnabled: Bool
 
     init(
         coordinator: UsageCoordinator,
         guide: ClaudeStatusLineGuide?,
-        launchAtLogin: LaunchAtLoginService = LaunchAtLoginService(),
         showSettingsInDock: @escaping () -> Void = {}
     ) {
         self.coordinator = coordinator
         self.guide = guide
-        self.launchAtLogin = launchAtLogin
         self.showSettingsInDock = showSettingsInDock
-        _launchAtLoginEnabled = State(initialValue: launchAtLogin.isEnabled)
     }
 
     var body: some View {
@@ -55,16 +50,6 @@ struct MenuBarContent: View {
             }
 
             Divider()
-
-            Toggle(
-                "로그인 시 Spent 실행",
-                isOn: Binding(
-                    get: { launchAtLoginEnabled },
-                    set: { enabled in
-                        setLaunchAtLogin(enabled)
-                    }
-                )
-            )
 
             HStack {
                 Button("새로고침") {
@@ -98,8 +83,6 @@ struct MenuBarContent: View {
                 Text(model.accessibilityLabel)
                     .font(.headline)
                 Spacer()
-                Text(model.compactText)
-                    .monospacedDigit()
             }
 
             if model.showsUsageDetails {
@@ -153,14 +136,6 @@ struct MenuBarContent: View {
         }
     }
 
-    private func setLaunchAtLogin(_ enabled: Bool) {
-        do {
-            try launchAtLogin.setEnabled(enabled)
-            launchAtLoginEnabled = launchAtLogin.isEnabled
-        } catch {
-            launchAtLoginEnabled = launchAtLogin.isEnabled
-        }
-    }
 }
 
 private struct ProductMark: View {

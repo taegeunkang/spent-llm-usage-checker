@@ -9,7 +9,6 @@ struct SpentNativeApp: App {
             MenuBarContent(
                 coordinator: appDelegate.coordinator,
                 guide: appDelegate.guide,
-                launchAtLogin: appDelegate.launchAtLogin,
                 showSettingsInDock: {
                     appDelegate.showSettingsInDock()
                 }
